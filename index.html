@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ore de condus</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ore condus">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practic, calm, ca un instrument de bord pentru șofer profesionist.
+   IDEA: discul/afișajul tahografului + indicatorul rutier elvețian albastru.
+   PICTURE: bara turei (condus / aștept / pauză) pe axa orelor, cu limitele marcate.
+   COLOUR and TYPE: albastru indicator #0a5cad, alb, roșu limită #d7261e; Barlow Condensed pentru cifre.
+   LAYOUT: butoanele și cifrele mari sus, bara turei dedesubt, apoi schema regulilor și sursele. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#0d1b2a,#e9f0f8);--mut:light-dark(#5b6b7c,#9fb0c2);--blue:#0a5cad;--blue2:light-dark(#f3f5f8,#12304f);--bt:light-dark(#0a5cad,#8fc0f0);--line:light-dark(#d5dee8,#22384f);--red:#d7261e;--drv:#0a5cad;--wait:light-dark(#9cc3ea,#4d7fb3);--pau:light-dark(#2e9e5b,#3fbf74);--card:light-dark(#f5f8fb,#102236)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--bg);color:var(--ink);padding-bottom:28px;border-bottom:1px solid var(--line)}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
+h2{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0 0 14px}
+header p{margin:0;max-width:62ch;color:var(--mut)}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.btns button{min-height:64px;border:2px solid var(--bt);border-radius:10px;background:transparent;color:var(--bt);font:700 22px "Barlow Condensed",sans-serif;cursor:pointer}
+.btns button.on{background:var(--bt);color:var(--bg)}
+.btns button:focus-visible,.small:focus-visible{outline:3px solid var(--bt);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:-1px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:700 clamp(30px,4.5vw,44px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stat span{color:var(--mut);font-size:14px}
+.stat.warn b{color:var(--red)}
+.meter{height:8px;background:var(--line);border-radius:4px;margin-top:10px;overflow:hidden}.meter i{display:block;height:100%;background:var(--blue)}
+.stat.warn .meter i{background:var(--red)}
+.fig{position:relative;min-height:150px;margin-top:18px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.alert{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--blue2);font-weight:600}
+.alert.bad{background:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.small{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.note{font-size:14px;color:var(--mut)}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.rule{border-left:6px solid var(--blue);background:var(--card);padding:14px 16px;border-radius:0 10px 10px 0}
+.rule b{font:700 26px/1.1 "Barlow Condensed",sans-serif;display:block}
+.rule.r{border-color:var(--red)}
+ol.steps{padding-left:22px;max-width:70ch}ol.steps li{margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
+a{color:var(--blue)}:root[data-theme=dark] a{color:#8fc0f0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:#8fc0f0}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.btns button{font-size:19px}}
+.hist-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.yr{display:flex;gap:8px;align-items:center}.yr b{font:700 30px "Barlow Condensed",sans-serif;min-width:70px;text-align:center}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:200px;margin-top:18px}
+.mo{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);font:inherit;min-height:44px}
+.mo .bars{flex:1;display:flex;align-items:flex-end;gap:2px}
+.mo .bars i{flex:1;border-radius:3px 3px 0 0;min-height:2px}
+.mo .bt{background:var(--wait)}.mo .bd{background:var(--drv)}
+.mo small{display:block;text-align:center;font-size:13px;color:var(--mut);margin-top:4px}
+.mo .val{font-size:12px;text-align:center;color:var(--mut);white-space:nowrap}
+.mo.sel small{color:var(--ink);font-weight:700}.mo.sel{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+.mo:focus-visible{outline:3px solid var(--blue)}
+form.add{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end;margin-top:12px}
+form.add label{font-size:14px;color:var(--mut);display:flex;flex-direction:column;gap:4px}
+form.add input{min-height:44px;font:16px Barlow,sans-serif;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.del{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--mut);cursor:pointer;font:14px Barlow,sans-serif}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.dchart{display:grid;gap:3px;align-items:end;height:180px;margin-top:10px}
+.dc{display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.dc .bars{flex:1;display:flex;align-items:flex-end;gap:1px}.dc .bars i{flex:1;border-radius:2px 2px 0 0}
+.dc small{text-align:center;font-size:12px;color:var(--mut);margin-top:3px;height:16px}
+.dc .bt{background:var(--wait)}.dc .bd{background:var(--drv)}
+.dc.we small{color:var(--red)}
+@media(max-width:600px){.months{gap:3px;height:170px}.mo .val{display:none}.dchart{gap:1px;height:150px}.dc small.h{visibility:hidden}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Cât am condus azi?</h1>
+<p>Apasă butonul când schimbi ce faci. Pagina adună timpul de condus, așteptare și pauză și îți arată cât mai ai până la limitele ARV 2. Discul tahografului rămâne evidența oficială; asta e copia ta de control, care îți arată și cât mai ai.</p>
+<div class="btns" role="group" aria-label="Stare">
+<button id="b-drv" data-s="drv">Conduc</button>
+<button id="b-wait" data-s="wait">Aștept cursă</button>
+<button id="b-pau" data-s="pau">Pauză (app off)</button>
+</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<div class="stats">
+<div class="stat" id="s1"><span>Condus azi (max 9 h)</span><b id="v1">0:00</b><div class="meter"><i id="m1"></i></div></div>
+<div class="stat" id="s2"><span>Condus fără pauză (max 4:30)</span><b id="v2">0:00</b><div class="meter"><i id="m2"></i></div></div>
+<div class="stat" id="s3"><span>Tura trebuie să se termine la</span><b id="v3">–</b><span id="v3b"></span></div>
+<div class="stat" id="s4"><span>Condus săptămâna asta (max 45 h)</span><b id="v4">0:00</b><div class="meter"><i id="m4"></i></div></div>
+</div>
+<div id="alert" class="alert">Apasă „Conduc” la prima cursă ca să începi tura.</div>
+<div class="fig"><svg id="tl" role="img" aria-label="Bara turei de azi"></svg></div>
+<div class="legend"><span><i style="background:var(--drv)"></i>Condus</span><span><i style="background:var(--wait)"></i>Aștept (nu e pauză)</span><span><i style="background:var(--pau)"></i>Pauză</span><span><i style="background:var(--red)"></i>Limita turei</span></div>
+<p class="note" id="sample">Mai sus e o zi de exemplu. Apasă „Tură nouă” ca să o ștergi și să începi a ta.</p>
+<div class="row"><button class="small" id="stop">Termin tura</button><button class="small" id="new">Tură nouă</button><button class="small" id="copy">Copiază raportul zilei</button><span class="note" id="msg"></span></div>
+</div></section>
+
+<section class="band" id="istoric" style="border-top:1px solid var(--line)"><div class="wrap">
+<div class="hist-top"><h2 style="margin:0">Zilele mele de lucru</h2>
+<div class="yr"><button class="small" id="yprev" aria-label="Anul trecut">‹</button><b id="ylab">2026</b><button class="small" id="ynext" aria-label="Anul următor">›</button></div></div>
+<div class="stats">
+<div class="stat"><span>Zile lucrate</span><b id="h1">0</b></div>
+<div class="stat"><span>Ore de condus</span><b id="h2">0:00</b></div>
+<div class="stat"><span>Ore în tură (început → sfârșit)</span><b id="h3">0:00</b></div>
+<div class="stat"><span>Media pe zi lucrată</span><b id="h4">0:00</b><span id="h4b"></span></div>
+</div>
+<div class="months" id="months" role="group" aria-label="Luni"></div>
+<div class="legend"><span><i style="background:var(--wait)"></i>Ore în tură</span><span><i style="background:var(--drv)"></i>Ore de condus</span><span>Apasă pe o lună ca să vezi zilele.</span></div>
+<h2 style="margin-top:26px;font-size:24px" id="mlab">Zilele lunii</h2>
+<div class="dchart" id="dchart" role="img" aria-label="Ore pe fiecare zi a lunii"></div>
+<div class="legend" style="margin-bottom:14px"><span><i style="background:var(--wait)"></i>Ore în tură</span><span><i style="background:var(--drv)"></i>Ore de condus</span><span>Zilele roșii sunt duminici.</span></div>
+<table class="stack"><thead><tr><th>Ziua</th><th>Început–sfârșit</th><th>Tură</th><th>Condus</th><th>Așteptare</th><th>Pauză</th><th></th></tr></thead><tbody id="days"></tbody></table>
+<p class="note" id="empty">Nicio zi salvată în luna asta. O zi se salvează singură când apeși „Termin tura”.</p>
+<details style="margin-top:16px"><summary>Adaugă sau corectează o zi de mână (de exemplu, după disc)</summary>
+<form class="add" id="addf">
+<label>Data<input type="date" id="fd" required></label>
+<label>Început<input type="time" id="fs" required></label>
+<label>Sfârșit<input type="time" id="fe" required></label>
+<label>Condus (h:mm)<input id="fdrv" placeholder="6:30" inputmode="numeric" required></label>
+<label>Pauză (h:mm)<input id="fpau" placeholder="0:45" inputmode="numeric"></label>
+<button class="small" type="submit">Salvează ziua</button>
+</form><p class="note">Așteptarea se calculează singură: tura minus condus minus pauză. O zi salvată din nou cu aceeași dată o înlocuiește pe cea veche.</p></details>
+<div class="row"><button class="small" id="csv">Descarcă anul ca tabel (CSV)</button><button class="small" id="bak">Copie de rezervă</button><label class="small" style="display:inline-flex;align-items:center">Încarcă copia<input type="file" id="restf" accept=".json,application/json" style="display:none"></label><span class="note" id="sync">Se încarcă istoricul…</span></div>
+</div></section>
+
+<section class="band" style="background:var(--blue2)"><div class="wrap">
+<h2>Schema regulilor pentru tine (independent, ARV 2)</h2>
+<div class="rules">
+<div class="rule"><b>9 h condus / zi</b>Doar timpul cât mașina merge, între două odihne zilnice. Așteptarea nu intră aici.</div>
+<div class="rule"><b>45 min pauză după 4:30</b>După 4 h 30 de condus. Dacă ai făcut deja o pauză mai devreme, ajung 30 min sau 2 × 20 min. Pauză = app oprit, liber de cursă.</div>
+<div class="rule r"><b>11 h odihnă în 24 h</b>Deci tura ta, de la prima cursă până la ultima, are cel mult 13 h. De 3 ori pe săptămână odihna poate fi 9 h, adică tura până la 15 h.</div>
+<div class="rule"><b>45 h condus / săptămână</b>Plus 2 zile libere de câte 24 h la fiecare 2 săptămâni și cel mult 12 zile de muncă la rând.</div>
+</div>
+<p class="note" style="margin-top:14px">Limita de 48/53 h de muncă pe săptămână (cu tot cu așteptarea) e pentru angajați. Ca independent, pe tine te țin în frâu cele patru reguli de mai sus, mai ales cea de 13 h.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Cum numeri cu tahograful cu disc</h2>
+<ol class="steps">
+<li><b>La începutul turei pui un disc nou</b> (un disc = 24 h). Scrii pe el, în mijloc: numele, data, locul de plecare și kilometrii de la bord. Ora la care pui discul e ora de început a turei: o apeși și aici, pe „Conduc”.</li>
+<li><b>Condusul se scrie singur.</b> Cât timp mașina merge, acul face pe disc o bandă groasă. Cursele scurte apar ca bucăți mici, dar sunt toate acolo. Discul nu-ți arată însă cât mai ai, de aceea folosește butoanele de sus.</li>
+<li><b>Când aștepți cu aplicația pornită</b>, mută comutatorul de pe tahograf pe ciocănele (altă muncă) sau pe pătratul tăiat (disponibilitate). Nu pe pat. Aici apeși „Aștept cursă”.</li>
+<li><b>Pauza adevărată:</b> Uber pe Offline, comutatorul pe pat, fără curse. Aici apeși „Pauză”. Abia așa contează pentru cele 45 min.</li>
+<li><b>La sfârșit scoți discul</b> și scrii pe el locul de sosire, data și kilometrii de final. Aici apeși „Termin tura”.</li>
+<li><b>Păstrezi discurile</b> în ordine, pe zile, într-un dosar. Pe cele din ultimele zile le ai în mașină, pentru control.</li>
+</ol>
+<table class="stack"><thead><tr><th>Ce faci</th><th>Comutator tahograf</th><th>În Uber</th><th>Buton aici</th><th>Intră la</th></tr></thead><tbody>
+<tr><td>Duci un client / mergi spre el</td><td>Volan (merge singur când rulezi)</td><td>Online</td><td>Conduc</td><td>9 h condus + tura de 13 h</td></tr>
+<tr><td>Aștepți o cursă, parcat</td><td>Ciocănele sau pătrat tăiat</td><td>Online</td><td>Aștept cursă</td><td>Tura de 13 h (nu e pauză)</td></tr>
+<tr><td>Mănânci, te odihnești</td><td>Pat</td><td>Offline</td><td>Pauză</td><td>Pauza de 45 min</td></tr>
+<tr><td>Acasă, noaptea</td><td>Disc scos și completat</td><td>Offline</td><td>Termin tura</td><td>Odihna de 11 h</td></tr>
+</tbody></table>
+<p class="note" style="margin-top:18px">Surse: <a href="https://www.astra.admin.ch/de/arv-2">ASTRA, ARV 2 (cu link la textul ordonanței SR 822.222)</a> · <a href="https://www.astra.admin.ch/de/haeufige-fragen-faq-fahrtschreiber">ASTRA, întrebări despre tahograf</a>. Toate datele stau doar pe acest telefon. Dacă ștergi aplicația sau datele browserului, se pierd, de aceea fă lunar o copie de rezervă.</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const H=3600e3,M=60e3;
+const fmt=ms=>{const m=Math.max(0,Math.round(ms/M));return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const hm=t=>{const d=new Date(t);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const LUNI=['ian','feb','mar','apr','mai','iun','iul','aug','sep','oct','noi','dec'];
+const LUNIL=['ianuarie','februarie','martie','aprilie','mai','iunie','iulie','august','septembrie','octombrie','noiembrie','decembrie'];
+const ZILE=['du','lu','ma','mi','jo','vi','sâ'];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- tura curentă (pe acest telefon) ---------- */
+let st={seg:[],cur:null,done:false,sample:false};
+try{const s=JSON.parse(localStorage.getItem('arv2ore')||'null');if(s&&s.seg)st={seg:s.seg,cur:s.cur,done:s.done,sample:s.sample}}catch(e){}
+const save=()=>{try{localStorage.setItem('arv2ore',JSON.stringify(st))}catch(e){}};
+if(!st.seg.length&&!st.cur){
+  const b=new Date();b.setHours(6,0,0,0);const t0=b.getTime();
+  const plan=[['drv',22],['wait',14],['drv',18],['wait',25],['drv',31],['wait',9],['drv',27],['wait',20],['drv',35],['wait',12],['drv',40],['wait',18],['drv',33],['pau',45],['drv',24],['wait',16],['drv',29],['wait',22],['drv',38]];
+  let t=t0;st.seg=plan.map(([s,m])=>{const g={s,a:t,b:t+m*M};t+=m*M;return g});st.done=true;st.sample=true;
+}
+
+/* ---------- istoricul zilelor ---------- */
+let days={};
+try{days=JSON.parse(localStorage.getItem('arv2zile')||'{}')||{}}catch(e){days={}}
+const saveLocal=()=>{try{localStorage.setItem('arv2zile',JSON.stringify(days))}catch(e){}};
+
+const valid=r=>r&&typeof r.start==='number'&&typeof r.end==='number'&&typeof r.drv==='number';
+async function putDay(k,r){
+  days[k]=r;saveLocal();renderHist();
+}
+async function delDay(k){
+  delete days[k];saveLocal();renderHist();
+}
+$('sync').textContent='Datele stau pe acest telefon. Fă din când în când o copie de rezervă.';
+
+/* ---------- calcule tură ---------- */
+const segs=now=>st.cur?[...st.seg,{s:st.cur.s,a:st.cur.a,b:now}]:st.seg;
+function calc(now){
+  const S=segs(now);let drv=0,run=0,pacc=0,wait=0,pau=0;
+  for(const g of S){const d=g.b-g.a;
+    if(g.s==='drv'){drv+=d;run+=d}
+    else if(g.s==='wait')wait+=d;
+    else{pau+=d;if(d>=15*M)pacc+=d;if(pacc>=45*M){run=0;pacc=0}}
+  }
+  return{drv,run,wait,pau,start:S.length?S[0].a:null,end:S.length?S.at(-1).b:null,S};
+}
+function weekDrv(now,todayDrv){
+  const d=new Date(now);const wd=(d.getDay()+6)%7;d.setHours(0,0,0,0);const mon=d.getTime()-wd*24*H;
+  const today=st.sample?null:(st.seg[0]?dayKey(st.seg[0].a):st.cur?dayKey(st.cur.a):null);
+  let w=st.sample?0:todayDrv;
+  for(const[k,r]of Object.entries(days))if(r.start>=mon&&r.start<mon+7*24*H&&k!==today)w+=r.drv;
+  if(st.done&&today&&days[today])w=w-todayDrv+days[today].drv;
+  return w;
+}
+function render(){
+  const now=Date.now();const c=calc(now);
+  $('sample').style.display=st.sample?'':'none';
+  for(const b of document.querySelectorAll('.btns button'))b.classList.toggle('on',!!st.cur&&st.cur.s===b.dataset.s);
+  $('v1').textContent=fmt(c.drv);$('m1').style.width=Math.min(100,c.drv/(9*H)*100)+'%';$('s1').classList.toggle('warn',c.drv>=8*H);
+  $('v2').textContent=fmt(c.run);$('m2').style.width=Math.min(100,c.run/(4.5*H)*100)+'%';$('s2').classList.toggle('warn',c.run>=4*H);
+  const w=weekDrv(now,c.drv);$('v4').textContent=fmt(w);$('m4').style.width=Math.min(100,w/(45*H)*100)+'%';$('s4').classList.toggle('warn',w>=40*H);
+  if(c.start){$('v3').textContent=hm(c.start+13*H);$('v3b').textContent='început '+hm(c.start)+' · cu odihnă scurtă: '+hm(c.start+15*H)}else{$('v3').textContent='–';$('v3b').textContent=''}
+  let a='',bad=false;
+  if(!c.start)a='Apasă „Conduc” la prima cursă ca să începi tura.';
+  else if(c.drv>=9*H){a='Ai atins 9 h de condus. Gata pe azi.';bad=true}
+  else if(c.run>=4.5*H){a='Ai condus 4 h 30 fără pauză. Oprește-te acum 45 min, cu aplicația offline.';bad=true}
+  else if(!st.done&&now>=c.start+13*H){a='Au trecut 13 h de la începutul turei. Termină acum ca să ai 11 h de odihnă.';bad=true}
+  else if(w>=45*H){a='Ai atins 45 h de condus săptămâna asta.';bad=true}
+  else if(c.run>=4*H)a='Pauza de 45 min trebuie în cel mult '+fmt(4.5*H-c.run)+' de condus.';
+  else if(c.drv>=8*H)a='Mai ai '+fmt(9*H-c.drv)+' de condus azi.';
+  else a=st.done?'Tură încheiată: '+fmt(c.drv)+' condus în '+fmt(c.end-c.start)+' de tură.':'Mai ai '+fmt(9*H-c.drv)+' de condus azi și '+fmt(4.5*H-c.run)+' până la pauza obligatorie.';
+  $('alert').textContent=a;$('alert').className='alert'+(bad?' bad':'');
+  draw(c,now);
+}
+const svg=$('tl');
+function draw(c,now){
+  const W=svg.clientWidth;if(!W)return;
+  if(!c.start){svg.innerHTML=`<rect x="0" y="40" width="${W}" height="44" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="${W/2}" y="67" text-anchor="middle" fill="var(--mut)" font-size="15">Aici apare tura ta</text>`;return}
+  const t0=c.start,t1=c.start+15*H,x=t=>Math.min(W,(t-t0)/(t1-t0)*W);
+  const colr={drv:'var(--drv)',wait:'var(--wait)',pau:'var(--pau)'};
+  let o='';const y=34,h=48;
+  o+=`<rect x="0" y="${y}" width="${W}" height="${h}" rx="6" fill="var(--card)" stroke="var(--line)"/>`;
+  for(const g of c.S)o+=`<rect x="${x(g.a)}" y="${y}" width="${Math.max(1,x(g.b)-x(g.a))}" height="${h}" fill="${colr[g.s]}"/>`;
+  const step=W<520?3:1;
+  for(let i=0;i<=15;i+=step){const xx=x(t0+i*H);o+=`<line x1="${xx}" x2="${xx}" y1="${y+h}" y2="${y+h+6}" stroke="var(--mut)"/><text x="${Math.min(W-14,Math.max(14,xx))}" y="${y+h+22}" text-anchor="middle" font-size="13" fill="var(--mut)">${hm(t0+i*H)}</text>`}
+  const l13=x(t0+13*H);
+  o+=`<line x1="${l13}" x2="${l13}" y1="10" y2="${y+h+4}" stroke="var(--red)" stroke-width="3"/><text x="${l13-6}" y="22" text-anchor="end" font-size="14" font-weight="600" fill="var(--red)">limita 13 h</text>`;
+  o+=`<rect x="${l13}" y="${y}" width="${W-l13}" height="${h}" fill="var(--red)" opacity=".12"/>`;
+  if(!st.done){const xn=x(now);o+=`<line x1="${xn}" x2="${xn}" y1="${y-6}" y2="${y+h+6}" stroke="var(--ink)" stroke-width="2"/>`}
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(render);ro.observe(svg);
+function setState(s){
+  const now=Date.now();
+  if(st.sample||st.done)st={seg:[],cur:null,done:false,sample:false};
+  if(st.cur){if(st.cur.s===s)return;st.seg.push({s:st.cur.s,a:st.cur.a,b:now})}
+  st.cur={s,a:now};save();render();
+}
+for(const b of document.querySelectorAll('.btns button'))b.addEventListener('click',()=>setState(b.dataset.s));
+$('stop').addEventListener('click',()=>{
+  const now=Date.now();if(st.cur){st.seg.push({s:st.cur.s,a:st.cur.a,b:now});st.cur=null}
+  if(st.seg.length&&!st.sample&&!st.done){const c=calc(now);if(c.end-c.start>=5*M)putDay(dayKey(c.start),{start:c.start,end:c.end,drv:c.drv,wait:c.wait,pau:c.pau,src:'butoane'})}
+  st.done=true;save();render();
+});
+$('new').addEventListener('click',()=>{st={seg:[],cur:null,done:false,sample:false};save();render()});
+$('copy').addEventListener('click',async()=>{const c=calc(Date.now());if(!c.start)return;
+  const txt=`Tura ${new Date(c.start).toLocaleDateString('ro-CH')}: început ${hm(c.start)}, sfârșit ${hm(c.end)}. Condus ${fmt(c.drv)}, așteptare ${fmt(c.wait)}, pauză ${fmt(c.pau)}.`;
+  try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copiat.'}catch(e){$('msg').textContent=txt}});
+setInterval(()=>{if(st.cur)render()},30e3);
+
+/* ---------- istoric: an, luni, zile ---------- */
+const nowD=new Date();let yr=nowD.getFullYear(),mo=nowD.getMonth();
+const yearDays=y=>Object.entries(days).filter(([k])=>k.startsWith(y+'-')).sort((a,b)=>a[0]<b[0]?-1:1);
+function renderHist(){
+  $('ylab').textContent=yr;
+  const list=yearDays(yr);
+  let drv=0,shift=0;for(const[,r]of list){drv+=r.drv;shift+=r.end-r.start}
+  $('h1').textContent=list.length;$('h2').textContent=fmt(drv);$('h3').textContent=fmt(shift);
+  $('h4').textContent=list.length?fmt(drv/list.length):'0:00';$('h4b').textContent=list.length?'condus · tură '+fmt(shift/list.length):'';
+  const per=Array.from({length:12},()=>({d:0,s:0,n:0}));
+  for(const[k,r]of list){const m=+k.slice(5,7)-1;per[m].d+=r.drv;per[m].s+=r.end-r.start;per[m].n++}
+  const max=Math.max(1,...per.map(p=>p.s));
+  $('months').innerHTML=per.map((p,i)=>`<button class="mo${i===mo?' sel':''}" data-m="${i}" aria-label="${LUNIL[i]}: ${p.n} zile, ${fmt(p.s)} în tură, ${fmt(p.d)} condus"><span class="val">${p.n?Math.round(p.s/H)+' h':''}</span><span class="bars"><i class="bt" style="height:${p.s/max*100}%"></i><i class="bd" style="height:${p.d/max*100}%"></i></span><small>${LUNI[i]}</small></button>`).join('');
+  const md=list.filter(([k])=>+k.slice(5,7)-1===mo).reverse();
+  let msum=0,mdrv=0;for(const[,r]of md){msum+=r.end-r.start;mdrv+=r.drv}
+  $('mlab').textContent=LUNIL[mo].replace(/^./,c=>c.toUpperCase())+' '+yr+(md.length?' · '+md.length+(md.length===1?' zi, ':' zile, ')+fmt(msum)+' în tură, '+fmt(mdrv)+' condus':'');
+  $('empty').style.display=md.length?'none':'';
+  const nd=new Date(yr,mo+1,0).getDate();let dmax=1;const byd={};for(const[k,r]of md){byd[+k.slice(8,10)]=r;dmax=Math.max(dmax,r.end-r.start)}
+  dmax=Math.max(dmax,10*H);const dc=$('dchart');dc.style.gridTemplateColumns='repeat('+nd+',minmax(0,1fr))';
+  dc.innerHTML=Array.from({length:nd},(_,i)=>{const n=i+1,r=byd[n],dw=new Date(yr,mo,n).getDay();const sh=r?r.end-r.start:0,dv=r?r.drv:0;
+    return `<div class="dc${dw===0?' we':''}" title="${n}.${pad(mo+1)}: ${r?fmt(sh)+' tură, '+fmt(dv)+' condus':'liber'}"><span class="bars"><i class="bt" style="height:${sh/dmax*100}%"></i><i class="bd" style="height:${dv/dmax*100}%"></i></span><small class="${n%5&&n!==1?'h':''}">${n}</small></div>`}).join('');
+  $('days').innerHTML=md.map(([k,r])=>{const d=new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10));
+    return `<tr><td>${ZILE[d.getDay()]} ${d.getDate()}.${pad(d.getMonth()+1)}</td><td>${esc(hm(r.start))}–${esc(hm(r.end))}</td><td class="n">${fmt(r.end-r.start)}</td><td class="n">${fmt(r.drv)}</td><td class="n">${fmt(r.wait||0)}</td><td class="n">${fmt(r.pau||0)}</td><td><button class="del" data-k="${esc(k)}">Șterge</button></td></tr>`}).join('');
+}
+$('months').addEventListener('click',e=>{const b=e.target.closest('.mo');if(b){mo=+b.dataset.m;renderHist();$('mlab').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('days').addEventListener('click',e=>{const b=e.target.closest('.del');if(!b)return;
+  if(b.dataset.armed){delDay(b.dataset.k)}else{b.dataset.armed='1';b.textContent='Sigur?';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Șterge'}},4000)}});
+$('yprev').addEventListener('click',()=>{yr--;renderHist()});
+$('ynext').addEventListener('click',()=>{yr++;renderHist()});
+const parseHM=v=>{const m=String(v).trim().match(/^(\d{1,2})(?:[:.,h ](\d{1,2}))?$/);return m?(+m[1]*60+(+(m[2]||0)))*M:null};
+$('fd').value=dayKey(Date.now());
+$('addf').addEventListener('submit',e=>{e.preventDefault();
+  const [y,m,d]=$('fd').value.split('-').map(Number);const [sh,sm]=$('fs').value.split(':').map(Number);const [eh,em]=$('fe').value.split(':').map(Number);
+  const start=new Date(y,m-1,d,sh,sm).getTime();let end=new Date(y,m-1,d,eh,em).getTime();if(end<=start)end+=24*H;
+  const drv=parseHM($('fdrv').value),pau=$('fpau').value?parseHM($('fpau').value):0;
+  if(drv===null||pau===null){$('sync').textContent='Scrie orele ca h:mm, de exemplu 6:30.';return}
+  if(drv+pau>end-start){$('sync').textContent='Condusul și pauza nu pot fi mai lungi decât tura.';return}
+  putDay($('fd').value,{start,end,drv,pau,wait:end-start-drv-pau,src:'manual'});
+  yr=y;mo=m-1;renderHist();$('fdrv').value='';$('fpau').value='';
+});
+$('csv').addEventListener('click',async()=>{
+  const rows=[['data','inceput','sfarsit','tura_ore','condus_ore','asteptare_ore','pauza_ore']];
+  const h2=ms=>(ms/H).toFixed(2);
+  for(const[k,r]of yearDays(yr))rows.push([k,hm(r.start),hm(r.end),h2(r.end-r.start),h2(r.drv),h2(r.wait||0),h2(r.pau||0)]);
+  const txt=rows.map(r=>r.join(';')).join('\n');
+  try{dlFile('ore-lucru-'+yr+'.csv',txt,'text/csv');$('sync').textContent='Tabel salvat.'}
+  catch(e){try{await navigator.clipboard.writeText(txt);$('sync').textContent='Nu s-a putut descărca; am copiat tabelul, îl poți lipi în Excel.'}catch(e2){$('sync').textContent='Nu s-a putut descărca tabelul.'}}
+});
+const dlFile=(name,txt,type)=>{const u=URL.createObjectURL(new Blob(['\ufeff'+txt],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+$('bak').addEventListener('click',()=>{dlFile('ore-lucru-rezerva-'+dayKey(Date.now())+'.json',JSON.stringify(days),'application/json');$('sync').textContent='Copia de rezervă s-a descărcat. Păstreaz-o în iCloud sau Google Drive.'});
+$('restf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse((await f.text()).replace(/^\ufeff/,''));let n=0;for(const[k,r]of Object.entries(o))if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&valid(r)){days[k]={start:r.start,end:r.end,drv:r.drv,wait:+r.wait||0,pau:+r.pau||0,src:'rezerva'};n++}saveLocal();renderHist();render();$('sync').textContent='Am încărcat '+n+' zile din copia de rezervă.'}catch(err){$('sync').textContent='Fișierul nu e o copie de rezervă validă.'}e.target.value=''});
+render();renderHist();
+}
+
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
