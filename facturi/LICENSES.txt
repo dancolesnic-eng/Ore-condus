@@ -1,0 +1,3 @@
+qrcode.js: QR Code Generator for JavaScript, (c) Kazuhiko Arase, MIT license.
+jspdf.umd.min.js: jsPDF 4.2.1, (c) James Hall, yWorks GmbH, MIT license.
+fonts: Cormorant Garamond and Inter, SIL Open Font License 1.1.

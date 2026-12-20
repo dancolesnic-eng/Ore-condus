@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Facturi CLS</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#fcfaf6">
+<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Facturi CLS">
+<style>
+/* Unealtă de birou pentru un șofer de limuzină: hârtie crem, linie aurie, factura însăși e piesa centrală.
+   Culori din brandul CLS (site + carte de vizită). Cormorant Garamond pentru numere și titluri, Inter pentru restul. */
+@font-face{font-family:Corm;font-weight:600;font-display:swap;src:url(fonts/corm-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Corm;font-weight:600;font-display:swap;src:url(fonts/corm-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F}
+:root{--paper:#fcfaf6;--sand:#efe4d0;--sand2:#f6efe3;--gold:#b08d4a;--gold-d:#8a6c33;--ink:#231c15;--mut:#6f6253;--line:#e2d6c0;--red:#a8322a;--green:#3d6b45;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-variant-numeric:lining-nums;font-family:Corm,Georgia,serif;font-weight:600;margin:0;line-height:1.1}
+.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) max(16px,4vw) 10px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:inherit}
+.brand b{font:600 24px/1 Corm,Georgia,serif;letter-spacing:.14em;border-top:1px solid var(--gold);padding-top:3px}
+.brand span{color:var(--mut);font-size:14px}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:500}
+nav.tabs button[aria-current=page]{color:var(--ink);background:var(--sand)}
+main{padding:20px max(16px,4vw) 110px;max-width:1500px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{color:var(--red)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:focus-visible,nav.tabs button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.row:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+textarea{min-height:72px;resize:vertical}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.f-street{grid-template-columns:minmax(0,3fr) minmax(0,1fr)}.f-city{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:18px 0 6px}
+legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.warn{background:#fbeee9;border:1px solid #ecc9bf;color:#7d2a20;border-radius:10px;padding:10px 14px;font-size:14px;margin:0 0 14px}
+.warn a,.warn button{color:inherit;font-weight:600;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
+
+/* lista facturilor */
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.sums{display:flex;gap:28px;flex-wrap:wrap}
+.sums div{font-size:13px;color:var(--mut)}
+.sums b{font-variant-numeric:lining-nums;display:block;font:600 30px/1.1 Corm,Georgia,serif;color:var(--ink)}
+.sums .due b{color:var(--red)}
+.filters{display:flex;gap:6px;margin:0 0 6px}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.list{border-top:1px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left}
+.row:hover{background:var(--sand2)}
+.row .no,.row .amt,.tot b{font-variant-numeric:lining-nums}.row .no{font:600 19px Corm,Georgia,serif}
+.row .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .amt{font:600 19px Corm,Georgia,serif;text-align:right;white-space:nowrap}
+.row .meta{grid-column:2/4;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.st{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.st.open{background:var(--sand);color:var(--gold-d)}.st.late{background:#f6dcd6;color:var(--red)}.st.paid{background:#e2ecdf;color:var(--green)}
+.empty{padding:40px 0;color:var(--mut);max-width:46ch}
+.empty h2{color:var(--ink);font-size:28px;margin-bottom:8px}
+
+/* editor */
+.ed{display:grid;gap:28px}
+@media(min-width:1050px){.ed{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}.pvcol{position:sticky;top:80px;align-self:start;max-height:calc(100vh - 100px);overflow:auto}.pvbtn{display:none!important}}
+@media(max-width:1049px){.pvcol{display:none}}
+.items{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 4.6em 5.4em 6.4em 40px;gap:8px;align-items:end}
+.item .x{min-height:44px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:22px;border-radius:8px}
+.item .x:hover{color:var(--red);background:#fbeee9}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{border:1px dashed var(--gold);background:none;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px;color:var(--gold-d)}
+.tot{display:flex;justify-content:flex-end;gap:26px;align-items:baseline;padding:14px 0 4px;border-top:1px solid var(--line);margin-top:14px}
+.tot span{color:var(--mut);font-size:14px}.tot b{font:600 30px Corm,Georgia,serif}
+.bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 30%);padding:18px 0 calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-wrap:wrap;gap:8px;z-index:3}
+.desk{background:var(--sand);border-radius:14px;padding:18px}
+.sheets{display:grid;gap:14px}
+.sheets canvas{width:100%;height:auto;display:block;background:#fff;box-shadow:0 1px 0 var(--line),0 8px 24px -14px rgba(60,40,10,.35)}
+.paybox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+/* overlay previzualizare (telefon) */
+.ov{position:fixed;inset:0;z-index:20;background:var(--sand);overflow:auto;padding:calc(env(safe-area-inset-top) + 10px) 12px 120px;display:none}
+.ov.on{display:block}
+.ov .bar{position:fixed;left:0;right:0;bottom:0;background:var(--sand);padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);justify-content:center;border-top:1px solid var(--line)}
+
+/* clienți, setări */
+.two{display:grid;gap:28px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{border-top:1px solid var(--ink);padding-top:14px}
+.svc{display:grid;grid-template-columns:minmax(0,1fr) 5.4em 6.4em 40px;gap:8px;align-items:end;margin-bottom:8px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;z-index:40;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+@media(max-width:799px){
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--paper);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:10;justify-content:space-around}
+  nav.tabs button{flex:1;padding:10px 4px}
+  .bar{bottom:calc(env(safe-area-inset-bottom) + 58px)}
+  .bar .dl{display:none}
+  .ov .bar .dl{display:inline-flex}
+  .g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .item{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) 40px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .item .d{grid-column:1/-1}
+  .svc{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.svc .d{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" data-go="list"><b>CLS</b><span>Facturi</span></a>
+  <nav class="tabs" aria-label="Secțiuni">
+    <button data-go="list">Facturi</button>
+    <button data-go="clients">Clienți</button>
+    <button data-go="settings">Setări</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div class="ov" id="ov" role="dialog" aria-label="Previzualizare factură">
+  <div class="sheets" id="ovSheets"></div>
+  <div class="bar">
+    <button class="btn" data-act="closePv">Înapoi</button>
+    <button class="btn gold" data-act="share">Trimite PDF</button>
+    <button class="btn" data-act="download">Descarcă PDF</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script src="qrcode.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="doc.js"></script>
+<script>
+'use strict';
+qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+const D = InvDoc, $ = s => document.querySelector(s);
+const KEY = 'facturi-cls-v1';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const DEFAULTS = {
+  settings: { name: 'COLESNIC LimousinenService', owner: 'Dan Colesnic', street: 'Keimlerweg', nr: '11', zip: '8902', city: 'Urdorf', country: 'CH',
+    phone: '+41 77 230 28 88', email: 'info@colesnic-limousine.ch', web: 'colesnic-limousine.ch', uid: 'CHE-144.206.091',
+    iban: '', vatMode: 'none', vatRate: 8.1, vatNo: 'CHE-144.206.091 MWST', prefix: 'R', days: 30, lang: 'de',
+    footer: 'Vielen Dank für Ihr Vertrauen.' },
+  clients: [], invoices: [],
+  services: [ { d: 'Transfer Flughafen Zürich', u: 'Fahrt', p: '' }, { d: 'Fahrt mit Chauffeur, stundenweise', u: 'Std.', p: '' }, { d: 'Wartezeit', u: 'Std.', p: '' } ]
+};
+let DB;
+try { DB = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { DB = null; }
+if (!DB) DB = JSON.parse(JSON.stringify(DEFAULTS));
+DB.settings = Object.assign({}, DEFAULTS.settings, DB.settings);
+['clients', 'invoices', 'services'].forEach(k => DB[k] = DB[k] || []);
+const S = () => DB.settings;
+function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('Nu s-a putut salva pe acest aparat.'); } }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+let view = 'list', curId = null, filter = 'all', pvTimer = 0;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* ---------- facturi: utilitare ---------- */
+function due(inv) { return D.addDays(inv.date, inv.days); }
+function state(inv) { return inv.status === 'paid' ? 'paid' : (due(inv) < today() ? 'late' : 'open'); }
+const ST = { paid: 'Plătită', open: 'Neplătită', late: 'Întârziată' };
+function nextNo(date) {
+  const yy = (date || today()).slice(2, 4), pre = (S().prefix ? S().prefix + '-' : '') + yy + '-';
+  let max = 0; DB.invoices.forEach(i => { if ((i.no || '').startsWith(pre)) { const n = parseInt(i.no.slice(pre.length), 10); if (n > max) max = n; } });
+  return pre + String(max + 1).padStart(3, '0');
+}
+function clientName(c) { c = c || {}; return c.company || c.name || 'Fără client'; }
+function fileName(inv) { const L = D.T[inv.lang] || D.T.de; return (L.title + ' ' + inv.no + ' ' + clientName(inv.client)).replace(/[\\/:*?"<>|]+/g, '').trim(); }
+
+/* ---------- navigare ---------- */
+function go(v, id) {
+  view = v; curId = id || null;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.toggleAttribute('aria-current', b.dataset.go === (v === 'edit' ? 'list' : v)));
+  document.querySelectorAll('nav.tabs button[aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
+  render(); window.scrollTo(0, 0);
+}
+function render() {
+  const m = $('#main');
+  if (view === 'list') m.innerHTML = listView();
+  else if (view === 'edit') { m.innerHTML = editView(); drawPreview(); }
+  else if (view === 'clients') m.innerHTML = clientsView();
+  else m.innerHTML = settingsView();
+}
+
+/* ---------- lista ---------- */
+function listView() {
+  const inv = DB.invoices.slice().sort((a, b) => (b.date + b.no).localeCompare(a.date + a.no));
+  const yr = today().slice(0, 4);
+  const open = inv.filter(i => i.status !== 'paid'), late = open.filter(i => state(i) === 'late');
+  const sum = a => a.reduce((s, i) => s + D.totals(i).total, 0);
+  const paidY = inv.filter(i => i.status === 'paid' && (i.paidDate || i.date).startsWith(yr));
+  const shown = inv.filter(i => filter === 'all' || (filter === 'open' ? i.status !== 'paid' : i.status === 'paid'));
+  const warn = D.ibanValid(S().iban) ? '' : `<p class="warn">Lipsește IBAN-ul firmei, deci facturile nu au încă cod QR. <button data-go="settings">Adaugă-l în Setări</button>.</p>`;
+  if (!inv.length) return warn + `<div class="empty"><h2>Prima ta factură</h2><p>Alegi clientul, scrii cursa și prețul, iar aplicația face factura PDF cu partea de plată QR, gata de trimis pe WhatsApp sau e-mail.</p><p><button class="btn pri" data-act="new">Factură nouă</button></p></div>`;
+  return warn + `<div class="head">
+    <div class="sums">
+      <div class="${late.length ? 'due' : ''}"><b>CHF ${D.money(sum(open))}</b>de încasat, ${open.length} ${open.length === 1 ? 'factură' : 'facturi'}${late.length ? `, ${late.length} întârziate` : ''}</div>
+      <div><b>CHF ${D.money(sum(paidY))}</b>încasat în ${yr}</div>
+    </div>
+    <button class="btn pri" data-act="new">Factură nouă</button>
+  </div>
+  <div class="filters" role="group" aria-label="Filtru">
+    ${[['all', 'Toate'], ['open', 'Neplătite'], ['paid', 'Plătite']].map(([k, l]) => `<button data-filter="${k}" aria-pressed="${filter === k}">${l}</button>`).join('')}
+  </div>
+  <div class="list">${shown.map(i => { const s = state(i); return `<button class="row" data-open="${i.id}">
+      <span class="no">${esc(i.no)}</span><span class="who">${esc(clientName(i.client))}</span><span class="amt">${D.money(D.totals(i).total)}</span>
+      <span class="meta"><span>${D.dmy(i.date)}${s === 'paid' ? ', plătită ' + D.dmy(i.paidDate) : ', scadentă ' + D.dmy(due(i))}</span><span class="st ${s}">${ST[s]}</span></span>
+    </button>`; }).join('') || '<p class="empty">Nicio factură aici.</p>'}</div>`;
+}
+
+function newInvoice(from) {
+  const s = S(), d = today();
+  const inv = from ? JSON.parse(JSON.stringify(from)) : { client: {}, items: [{ d: '', q: 1, u: 'Fahrt', p: '' }], note: '', sdate: '', lang: s.lang, days: s.days, vatMode: s.vatMode, vatRate: s.vatRate };
+  Object.assign(inv, { id: uid(), date: d, no: nextNo(d), status: 'open', paidDate: '', created: Date.now() });
+  if (from) inv.sdate = '';
+  DB.invoices.push(inv); save(); go('edit', inv.id);
+}
+const cur = () => DB.invoices.find(i => i.id === curId);
+
+/* ---------- editor ---------- */
+function opt(list, val) { return list.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`).join(''); }
+function fld(path, label, val, attrs) { return `<div><label for="f-${path}">${label}</label><input id="f-${path}" data-f="${path}" value="${esc(val)}" ${attrs || ''}></div>`; }
+function editView() {
+  const inv = cur(); if (!inv) { view = 'list'; return listView(); }
+  const c = inv.client || {}, s = S();
+  const warn = D.ibanValid(s.iban) ? '' : `<p class="warn">Fără IBAN valid în Setări, factura iese fără cod QR. <button data-go="settings">Deschide Setări</button></p>`;
+  return `<div class="ed"><div>
+    ${warn}
+    <div class="head"><h1 style="font-size:34px">Factura ${esc(inv.no)}</h1><span class="st ${state(inv)}">${ST[state(inv)]}</span></div>
+    <fieldset><legend>Client</legend>
+      <div class="grid">
+        ${DB.clients.length ? `<div><label for="pick">Alege un client salvat</label><select id="pick" data-act="pick"><option value="">…</option>${opt(DB.clients.slice().sort((a, b) => clientName(a).localeCompare(clientName(b))).map(k => [k.id, clientName(k) + (k.company && k.name ? ' (' + k.name + ')' : '')]), '')}</select></div>` : ''}
+        <div class="grid g2">${fld('client.company', 'Firmă (opțional)', c.company)}${fld('client.name', 'Nume persoană', c.name)}</div>
+        <div class="grid f-street">${fld('client.street', 'Stradă', c.street)}${fld('client.nr', 'Nr.', c.nr)}</div>
+        <div class="grid f-city">${fld('client.zip', 'Cod poștal', c.zip, 'inputmode="numeric"')}${fld('client.city', 'Localitate', c.city)}${fld('client.country', 'Țară', c.country || 'CH', 'maxlength="2"')}</div>
+        <div class="grid g2">${fld('client.email', 'E-mail (opțional)', c.email, 'type="email"')}<div style="align-self:end"><button class="btn sm" data-act="saveClient">Salvează în clienți</button></div></div>
+      </div>
+      <p class="hint">Pentru codul QR complet trebuie numele, codul poștal și localitatea. Fără ele, rubrica „Zahlbar durch” rămâne goală, ceea ce e permis.</p>
+    </fieldset>
+    <fieldset><legend>Factura</legend>
+      <div class="grid g3">
+        ${fld('no', 'Număr factură', inv.no)}
+        ${fld('date', 'Data facturii', inv.date, 'type="date"')}
+        ${fld('days', 'Termen de plată (zile)', inv.days, 'type="number" min="0" inputmode="numeric"')}
+        ${fld('sdate', 'Data cursei (opțional)', inv.sdate, 'placeholder="ex. 14.01.2027"')}
+        <div><label for="f-lang">Limba facturii</label><select id="f-lang" data-f="lang">${opt([['de', 'Germană'], ['en', 'Engleză'], ['fr', 'Franceză']], inv.lang)}</select></div>
+        <div><label for="f-vatMode">MWST</label><select id="f-vatMode" data-f="vatMode">${opt([['none', 'Fără MWST'], ['incl', 'Inclus în preț'], ['excl', 'Adăugat la preț']], inv.vatMode)}</select></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Servicii</legend>
+      <div class="items" id="items">${itemsHtml(inv)}</div>
+      <div class="chips"><button data-act="addItem">+ Rând gol</button>${DB.services.filter(x => x.d).map((x, i) => `<button data-svc="${i}">+ ${esc(x.d)}</button>`).join('')}</div>
+      <div class="tot" id="tot">${totHtml(inv)}</div>
+    </fieldset>
+    <fieldset><legend>Observații</legend>
+      <textarea data-f="note" id="f-note" placeholder="ex. Route: Zürich Flughafen nach Hotel Baur au Lac, 2 Personen, 3 Gepäckstücke">${esc(inv.note)}</textarea>
+      <p class="hint">Se tipăresc pe factură, în limba facturii.</p>
+    </fieldset>
+    <fieldset><legend>Plata</legend>
+      <div class="paybox">
+        <button class="btn ${inv.status === 'paid' ? '' : 'gold'}" data-act="togglePaid">${inv.status === 'paid' ? 'Marchează neplătită' : 'Marchează plătită'}</button>
+        ${inv.status === 'paid' ? `<div style="max-width:12em">${fld('paidDate', 'Plătită pe', inv.paidDate, 'type="date"')}</div>` : `<span class="hint" style="margin:0">Scadentă pe ${D.dmy(due(inv))}</span>`}
+      </div>
+    </fieldset>
+    <div class="bar">
+      <button class="btn pri pvbtn" data-act="openPv">Vezi factura</button>
+      <button class="btn gold" data-act="share">Trimite PDF</button>
+      <button class="btn dl" data-act="download">Descarcă PDF</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+      <button class="btn sm" data-act="dup">Duplică factura</button>
+      <button class="btn sm danger" data-act="del">Șterge factura</button>
+    </div>
+  </div>
+  <div class="pvcol"><div class="desk"><div class="sheets" id="pv"></div></div></div></div>`;
+}
+function itemsHtml(inv) {
+  return (inv.items || []).map((it, i) => `<div class="item">
+    <div class="d"><label for="d${i}">Descriere</label><input id="d${i}" data-it="${i}.d" value="${esc(it.d)}" list="svcList"></div>
+    <div><label for="q${i}">Cant.</label><input id="q${i}" data-it="${i}.q" value="${esc(it.q)}" inputmode="decimal"></div>
+    <div><label for="u${i}">Unitate</label><input id="u${i}" data-it="${i}.u" value="${esc(it.u)}" list="unitList"></div>
+    <div><label for="p${i}">Preț CHF</label><input id="p${i}" data-it="${i}.p" value="${esc(it.p)}" inputmode="decimal"></div>
+    <button class="x" data-del-item="${i}" aria-label="Șterge rândul">×</button>
+  </div>`).join('') + `<datalist id="svcList">${DB.services.map(x => `<option value="${esc(x.d)}">`).join('')}</datalist>
+  <datalist id="unitList">${['Fahrt', 'Std.', 'km', 'Pauschal', 'Tag', 'Stk.'].map(u => `<option value="${u}">`).join('')}</datalist>`;
+}
+function totHtml(inv) {
+  const t = D.totals(inv);
+  return `${t.mode === 'excl' ? `<span>fără MWST ${D.money(t.sum)}, MWST ${D.money(t.vat)}</span>` : t.mode === 'incl' ? `<span>din care MWST ${D.money(t.vat)}</span>` : ''}<span>Total</span><b>CHF ${D.money(t.total)}</b>`;
+}
+const num = v => { const n = parseFloat(String(v).replace(/[’'\s]/g, '').replace(',', '.')); return isNaN(n) ? '' : n; };
+function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(drawPreview, 200); }
+function drawPreview() {
+  const inv = cur(), h = $('#pv'); if (!inv || !h || !h.offsetParent) return;
+  D.preview(h, inv, S(), Math.min(6, Math.max(3, (h.clientWidth * (window.devicePixelRatio || 1)) / 210)));
+}
+
+/* ---------- PDF ---------- */
+function pdfBlob(inv) { return D.pdf(inv, S()).output('blob'); }
+async function sharePdf() {
+  const inv = cur(); if (!inv) return;
+  const file = new File([pdfBlob(inv)], fileName(inv) + '.pdf', { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: fileName(inv) }); } catch (e) { if (e.name !== 'AbortError') downloadPdf(); }
+  } else { downloadPdf(); toast('Aparatul nu permite trimiterea directă. Am descărcat PDF-ul.'); }
+}
+function downloadPdf() {
+  const inv = cur(); if (!inv) return;
+  const url = URL.createObjectURL(pdfBlob(inv)), a = document.createElement('a');
+  a.href = url; a.download = fileName(inv) + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/* ---------- clienți ---------- */
+let editClient = null;
+function clientsView() {
+  const list = DB.clients.slice().sort((a, b) => clientName(a).localeCompare(clientName(b)));
+  const c = editClient ? (DB.clients.find(k => k.id === editClient) || {}) : {};
+  const count = id => DB.invoices.filter(i => i.clientId === id).length;
+  return `<div class="two"><div>
+    <div class="head"><h1 style="font-size:34px">Clienți</h1><button class="btn sm" data-act="newClient">Client nou</button></div>
+    <div class="list">${list.map(k => `<button class="row" data-client="${k.id}"><span class="no" style="grid-column:1/3">${esc(clientName(k))}</span><span class="amt" style="font:14px Inter;color:var(--mut)">${count(k.id) || ''}</span>
+      <span class="meta" style="grid-column:1/4"><span>${esc([k.company && k.name ? k.name : '', [k.zip, k.city].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</span><span>${esc(k.email || '')}</span></span></button>`).join('') || '<p class="empty">Încă nu ai clienți salvați. Îi poți adăuga aici sau direct din factură, cu „Salvează în clienți”.</p>'}</div>
+  </div>
+  <div class="card"><h2 style="font-size:26px;margin-bottom:12px">${editClient ? 'Modifică clientul' : 'Client nou'}</h2>
+    <form id="clientForm" class="grid">
+      <div class="grid g2">${cf('company', 'Firmă (opțional)', c.company)}${cf('name', 'Nume persoană', c.name)}</div>
+      <div class="grid f-street">${cf('street', 'Stradă', c.street)}${cf('nr', 'Nr.', c.nr)}</div>
+      <div class="grid f-city">${cf('zip', 'Cod poștal', c.zip)}${cf('city', 'Localitate', c.city)}${cf('country', 'Țară', c.country || 'CH')}</div>
+      ${cf('email', 'E-mail', c.email)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">Salvează clientul</button>
+      ${editClient ? `<button class="btn" type="button" data-act="invFor">Factură pentru acest client</button><button class="btn danger" type="button" data-act="delClient">Șterge</button>` : ''}</div>
+    </form></div></div>`;
+}
+function cf(k, l, v) { return `<div><label for="c-${k}">${l}</label><input id="c-${k}" name="${k}" value="${esc(v)}"></div>`; }
+
+/* ---------- setări ---------- */
+function settingsView() {
+  const s = S(), ok = D.ibanValid(s.iban);
+  const sf = (k, l, attrs) => `<div><label for="s-${k}">${l}</label><input id="s-${k}" data-s="${k}" value="${esc(s[k])}" ${attrs || ''}></div>`;
+  return `<div class="two"><div>
+    <h1 style="font-size:34px;margin-bottom:6px">Setări</h1>
+    <fieldset><legend>Firma</legend><div class="grid">
+      ${sf('name', 'Nume firmă (ca în Handelsregister)')}
+      <div class="grid f-street">${sf('street', 'Stradă')}${sf('nr', 'Nr.')}</div>
+      <div class="grid f-city">${sf('zip', 'Cod poștal')}${sf('city', 'Localitate')}${sf('country', 'Țară', 'maxlength="2"')}</div>
+      <div class="grid g2">${sf('phone', 'Telefon')}${sf('email', 'E-mail')}</div>
+      <div class="grid g2">${sf('web', 'Site')}${sf('uid', 'UID')}</div>
+    </div></fieldset>
+    <fieldset><legend>Cont bancar</legend>
+      ${sf('iban', 'IBAN (CH…)', 'autocomplete="off" spellcheck="false" placeholder="CH00 0000 0000 0000 0000 0"')}
+      <p class="hint" id="ibanHint">${s.iban ? (ok ? (D.isQrIban(s.iban) ? 'QR-IBAN valid: facturile primesc automat o referință QR.' : 'IBAN valid. Clientul vede numărul facturii la „Zusätzliche Informationen”.') : 'IBAN-ul nu e valid. Verifică cifrele.') : 'Scrie IBAN-ul contului firmei. Fără el, factura nu are cod QR.'}</p>
+    </fieldset>
+    <fieldset><legend>Facturare</legend><div class="grid g2">
+      ${sf('prefix', 'Prefix număr (ex. R → R-27-001)')}
+      ${sf('days', 'Termen de plată implicit (zile)', 'type="number" min="0"')}
+      <div><label for="s-lang">Limba implicită</label><select id="s-lang" data-s="lang">${opt([['de', 'Germană'], ['en', 'Engleză'], ['fr', 'Franceză']], s.lang)}</select></div>
+      <div><label for="s-vatMode">MWST implicit</label><select id="s-vatMode" data-s="vatMode">${opt([['none', 'Fără MWST (neînregistrat)'], ['incl', 'Inclus în preț'], ['excl', 'Adăugat la preț']], s.vatMode)}</select></div>
+      ${sf('vatRate', 'Cota MWST %', 'inputmode="decimal"')}
+      ${sf('vatNo', 'Număr MWST')}
+    </div>
+    <p class="hint">Cât timp nu ești înregistrat la MWST, lasă „Fără MWST”. Cine scrie MWST pe factură fără să fie înregistrat datorează suma statului (Art. 27 MWSTG).</p>
+    <div style="margin-top:12px"><label for="s-footer">Text la final (pe fiecare factură)</label><input id="s-footer" data-s="footer" value="${esc(s.footer)}"></div>
+    </fieldset>
+  </div><div>
+    <fieldset><legend>Servicii salvate</legend>
+      <p class="hint" style="margin:0 0 10px">Apar ca butoane în factură, ca să nu scrii de fiecare dată.</p>
+      <div id="svcs">${DB.services.map((x, i) => `<div class="svc">
+        <div class="d"><label for="sv-d${i}">Descriere</label><input id="sv-d${i}" data-sv="${i}.d" value="${esc(x.d)}"></div>
+        <div><label for="sv-u${i}">Unitate</label><input id="sv-u${i}" data-sv="${i}.u" value="${esc(x.u)}"></div>
+        <div><label for="sv-p${i}">Preț CHF</label><input id="sv-p${i}" data-sv="${i}.p" value="${esc(x.p)}" inputmode="decimal"></div>
+        <button class="btn sm danger" data-del-svc="${i}" aria-label="Șterge serviciul" style="min-height:44px">×</button></div>`).join('')}</div>
+      <button class="btn sm" data-act="addSvc">+ Serviciu</button>
+    </fieldset>
+    <fieldset><legend>Copie de siguranță</legend>
+      <p class="hint" style="margin:0 0 10px">Datele stau doar pe acest aparat. Ca să le ai pe telefon, tabletă și calculator, salvează o copie aici și deschide-o pe celălalt aparat cu „Încarcă copia”.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-act="export">Salvează copia</button>
+        <button class="btn" data-act="import">Încarcă copia</button>
+        <button class="btn" data-act="csv">Export pentru contabilitate (CSV)</button>
+      </div>
+    </fieldset>
+  </div></div>`;
+}
+
+/* ---------- evenimente ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a,[data-open]'); if (!t) return;
+  const d = t.dataset;
+  if (d.go) { e.preventDefault(); editClient = null; go(d.go); return; }
+  if (d.filter) { filter = d.filter; render(); return; }
+  if (d.open) { go('edit', d.open); return; }
+  if (d.client) { editClient = d.client; render(); return; }
+  if (d.svc != null) { const x = DB.services[+d.svc], inv = cur(); const blank = inv.items.findIndex(i => !i.d && !i.p); const it = { d: x.d, q: 1, u: x.u, p: x.p }; if (blank >= 0) inv.items[blank] = it; else inv.items.push(it); save(); refreshItems(); return; }
+  if (d.delItem != null) { const inv = cur(); inv.items.splice(+d.delItem, 1); save(); refreshItems(); return; }
+  if (d.delSvc != null) { DB.services.splice(+d.delSvc, 1); save(); render(); return; }
+  const inv = cur();
+  switch (d.act) {
+    case 'new': newInvoice(); break;
+    case 'addItem': inv.items.push({ d: '', q: 1, u: '', p: '' }); save(); refreshItems(); $('#d' + (inv.items.length - 1)).focus(); break;
+    case 'saveClient': {
+      const c = inv.client || {}; if (!c.name && !c.company) { toast('Scrie întâi numele clientului.'); break; }
+      let k = inv.clientId && DB.clients.find(x => x.id === inv.clientId);
+      if (!k) { k = { id: uid() }; DB.clients.push(k); inv.clientId = k.id; }
+      Object.assign(k, { company: c.company || '', name: c.name || '', street: c.street || '', nr: c.nr || '', zip: c.zip || '', city: c.city || '', country: c.country || 'CH', email: c.email || '' });
+      save(); toast('Client salvat.'); break; }
+    case 'togglePaid': inv.status = inv.status === 'paid' ? 'open' : 'paid'; inv.paidDate = inv.status === 'paid' ? today() : ''; save(); render(); break;
+    case 'dup': newInvoice(inv); toast('Factură nouă, copiată din ' + inv.no + '.'); break;
+    case 'del': if (confirm('Ștergi factura ' + inv.no + '? Nu se poate anula.')) { DB.invoices = DB.invoices.filter(i => i !== inv); save(); go('list'); toast('Factura a fost ștearsă.'); } break;
+    case 'openPv': $('#ov').classList.add('on'); D.preview($('#ovSheets'), inv, S(), Math.min(6, ($('#ovSheets').clientWidth * (devicePixelRatio || 1)) / 210)); break;
+    case 'closePv': $('#ov').classList.remove('on'); break;
+    case 'share': sharePdf(); break;
+    case 'download': downloadPdf(); break;
+    case 'newClient': editClient = null; render(); $('#c-company').focus(); break;
+    case 'delClient': if (confirm('Ștergi clientul? Facturile deja făcute rămân neschimbate.')) { DB.clients = DB.clients.filter(k => k.id !== editClient); editClient = null; save(); render(); } break;
+    case 'invFor': { const k = DB.clients.find(x => x.id === editClient); newInvoice(); const n = cur(); n.clientId = k.id; n.client = Object.assign({}, k); delete n.client.id; save(); render(); break; }
+    case 'addSvc': DB.services.push({ d: '', u: 'Fahrt', p: '' }); save(); render(); break;
+    case 'export': {
+      const blob = new Blob([JSON.stringify(DB, null, 1)], { type: 'application/json' });
+      const name = 'facturi-copie-' + today() + '.json', file = new File([blob], name, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPad|iPhone/.test(navigator.userAgent)) navigator.share({ files: [file], title: name }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+      break; }
+    case 'import': $('#importFile').click(); break;
+    case 'csv': {
+      const rows = [['Rechnungs-Nr', 'Datum', 'Kunde', 'Betrag CHF', 'MWST CHF', 'Faellig', 'Status', 'Bezahlt am']];
+      DB.invoices.slice().sort((a, b) => a.no.localeCompare(b.no)).forEach(i => { const t = D.totals(i); rows.push([i.no, D.dmy(i.date), clientName(i.client), t.total.toFixed(2), t.vat.toFixed(2), D.dmy(due(i)), i.status === 'paid' ? 'bezahlt' : 'offen', D.dmy(i.paidDate)]); });
+      const csv = '\ufeff' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'debitoren-' + today() + '.csv'; a.click();
+      break; }
+  }
+});
+function refreshItems() { const inv = cur(); $('#items').innerHTML = itemsHtml(inv); $('#tot').innerHTML = totHtml(inv); schedulePreview(); }
+
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset, inv = cur();
+  if (d.f && inv) {
+    const v = t.value, path = d.f.split('.');
+    if (path[0] === 'client') { inv.client = inv.client || {}; inv.client[path[1]] = path[1] === 'country' ? v.toUpperCase() : v; }
+    else if (d.f === 'days') inv.days = +v || 0;
+    else if (d.f === 'date') { inv.date = v || today(); }
+    else inv[d.f] = v;
+    if (d.f === 'vatMode' && inv.vatMode !== 'none' && !inv.vatRate) inv.vatRate = S().vatRate;
+    save(); if (d.f === 'vatMode') $('#tot').innerHTML = totHtml(inv); schedulePreview(); return;
+  }
+  if (d.it && inv) {
+    const [i, k] = d.it.split('.'), it = inv.items[+i];
+    it[k] = (k === 'q' || k === 'p') ? (t.value.trim() === '' ? '' : num(t.value)) : t.value;
+    if (k === 'd') { const x = DB.services.find(s => s.d === t.value); if (x) { if (!it.u) { it.u = x.u; $('#u' + i).value = x.u; } if (it.p === '' && x.p !== '') { it.p = x.p; $('#p' + i).value = x.p; } } }
+    save(); $('#tot').innerHTML = totHtml(inv); schedulePreview(); return;
+  }
+  if (d.s) {
+    const s = S(); s[d.s] = d.s === 'days' ? (+t.value || 0) : d.s === 'vatRate' ? (num(t.value) || 0) : d.s === 'country' ? t.value.toUpperCase() : t.value;
+    save();
+    if (d.s === 'iban') { const ok = D.ibanValid(s.iban); $('#ibanHint').textContent = !s.iban ? 'Scrie IBAN-ul contului firmei.' : ok ? (D.isQrIban(s.iban) ? 'QR-IBAN valid: facturile primesc automat o referință QR.' : 'IBAN valid. Clientul vede numărul facturii la „Zusätzliche Informationen”.') : 'IBAN-ul nu e valid. Verifică cifrele.'; }
+    return;
+  }
+  if (d.sv) { const [i, k] = d.sv.split('.'); DB.services[+i][k] = k === 'p' ? (t.value.trim() === '' ? '' : num(t.value)) : t.value; save(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'pick' && t.value) {
+    const k = DB.clients.find(x => x.id === t.value), inv = cur();
+    inv.clientId = k.id; inv.client = Object.assign({}, k); delete inv.client.id; save(); render();
+  }
+  if (t.dataset.f === 'date' && cur()) { /* numărul rămâne cel ales; doar se redesenează */ render(); }
+  if (t.id === 'importFile' && t.files[0]) {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const x = JSON.parse(r.result); if (!x.settings || !Array.isArray(x.invoices)) throw 0;
+        if (!confirm('Înlocuiești datele de pe acest aparat cu copia (' + x.invoices.length + ' facturi, ' + (x.clients || []).length + ' clienți)?')) return;
+        DB = x; ['clients', 'invoices', 'services'].forEach(k => DB[k] = DB[k] || []); DB.settings = Object.assign({}, DEFAULTS.settings, DB.settings);
+        save(); go('list'); toast('Copia a fost încărcată.');
+      } catch (err) { toast('Fișierul nu e o copie a aplicației de facturi.'); }
+      t.value = '';
+    };
+    r.readAsText(t.files[0]);
+  }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'clientForm') return; e.preventDefault();
+  const f = new FormData(e.target), o = {}; f.forEach((v, k) => o[k] = String(v).trim()); o.country = (o.country || 'CH').toUpperCase();
+  if (!o.name && !o.company) { toast('Scrie numele sau firma.'); return; }
+  let k = editClient && DB.clients.find(x => x.id === editClient);
+  if (!k) { k = { id: uid() }; DB.clients.push(k); editClient = k.id; }
+  Object.assign(k, o); save(); render(); toast('Client salvat.');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').classList.remove('on'); });
+let rw = 0; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => view === 'edit' && drawPreview(), 250); });
+
+go('list');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body></html>
