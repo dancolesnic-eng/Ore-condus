@@ -175,16 +175,16 @@ const INK = '#000000', MUT = '#000000', GOLD = '#000000', RULE = '#000000';
    Coordonatele vin din desenul original (lățime text 367–1637). */
 function logo(p, S) {
   // numele scris cum e în Setări (COLESNIC LimousinenService), cu spațiere ușoară; desenul se potrivește pe lățimea lui
-  const name = String(S.name || ''), pt = 11, cs = 0.4;
+  const name = String(S.name || ''), pt = 7, cs = 0.22;
   const M = measurer(); M.setFont('helvetica', 'normal'); M.setFontSize(pt);
   const LW = M.getTextWidth(pdfSafe(name)) + cs * Math.max(0, name.length - 1);
   const s = LW / 1270, X = v => 20 + (v - 367) * s, Y = v => 11 + (v - 333) * s;
   const roof = [[543, 457], [567, 385], [710, 379], [753, 333], [1250, 334], [1290, 380], [1432, 390], [1457, 457]];
-  p.poly(roof.map(([a, b]) => [X(a), Y(b)]), 0.3, GOLD);
+  p.poly(roof.map(([a, b]) => [X(a), Y(b)]), 0.25, GOLD);
   p.line(X(758), Y(425), X(1242), Y(425), 0.15, GOLD);
-  p.line(X(860), Y(425), X(1140), Y(425), 0.35, GOLD);
+  p.line(X(860), Y(425), X(1140), Y(425), 0.3, GOLD);
   p.font('h', 'normal', pt); p.color(GOLD); p.text(name, 20, Y(588), { cs });
-  const dy = Y(632), cx = X(1000), d = 0.8;
+  const dy = Y(632), cx = X(1000), d = 0.55;
   p.line(X(781), dy, X(979), dy, 0.15, GOLD); p.line(X(1021), dy, X(1219), dy, 0.15, GOLD);
   p.tri([cx - d, dy], [cx, dy - d], [cx + d, dy], GOLD); p.tri([cx - d, dy], [cx, dy + d], [cx + d, dy], GOLD);
 }

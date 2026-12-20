@@ -77,15 +77,15 @@ legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
 .tot{display:flex;justify-content:flex-end;gap:26px;align-items:baseline;padding:14px 0 4px;border-top:1px solid var(--line);margin-top:14px}
 .tot span{color:var(--mut);font-size:14px}.tot b{font:600 30px Corm,Georgia,serif}
 .bar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--paper) 30%);padding:18px 0 calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-wrap:wrap;gap:8px;z-index:3}
-.desk{background:var(--sand);border-radius:14px;padding:18px}
+.desk{background:#e6e6e6;border-radius:14px;padding:18px}
 .sheets{display:grid;gap:14px}
 .sheets canvas{width:100%;height:auto;display:block;background:#fff;box-shadow:0 1px 0 var(--line),0 8px 24px -14px rgba(60,40,10,.35)}
 .paybox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 
 /* overlay previzualizare (telefon) */
-.ov{position:fixed;inset:0;z-index:20;background:var(--sand);overflow:auto;padding:calc(env(safe-area-inset-top) + 10px) 12px 120px;display:none}
+.ov{position:fixed;inset:0;z-index:20;background:#e6e6e6;overflow:auto;padding:calc(env(safe-area-inset-top) + 10px) 12px 120px;display:none}
 .ov.on{display:block}
-.ov .bar{position:fixed;left:0;right:0;bottom:0;background:var(--sand);padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);justify-content:center;border-top:1px solid var(--line)}
+.ov .bar{position:fixed;left:0;right:0;bottom:0;background:#e6e6e6;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);justify-content:center;border-top:1px solid var(--line)}
 
 /* clienți, setări */
 .two{display:grid;gap:28px}
@@ -132,7 +132,7 @@ legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
 
 <script src="qrcode.js"></script>
 <script src="jspdf.umd.min.js"></script>
-<script src="doc.js"></script>
+<script src="doc.js?v=5"></script>
 <script>
 'use strict';
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
@@ -379,6 +379,7 @@ function settingsView() {
         <button class="btn sm danger" data-del-svc="${i}" aria-label="Șterge serviciul" style="min-height:44px">×</button></div>`).join('')}</div>
       <button class="btn sm" data-act="addSvc">+ Serviciu</button>
     </fieldset>
+    <p class="hint">Versiunea aplicației: 5 (20.12.2026, factură alb-negru)</p>
     <fieldset><legend>Copie de siguranță</legend>
       <p class="hint" style="margin:0 0 10px">Datele stau doar pe acest aparat. Ca să le ai pe telefon, tabletă și calculator, salvează o copie aici și deschide-o pe celălalt aparat cu „Încarcă copia”.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -497,6 +498,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').cla
 let rw = 0; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => view === 'edit' && drawPreview(), 250); });
 
 go('list');
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 </script>
 </body></html>
