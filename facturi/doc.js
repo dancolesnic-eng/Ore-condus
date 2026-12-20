@@ -127,6 +127,8 @@ function pdfPainter() {
     text(s, x, y, o) { o = o || {}; doc.text(pdfSafe(s), x, y, { align: o.align || 'left', charSpace: o.cs || 0 }); },
     line(x1, y1, x2, y2, w, c, dash) { doc.setLineWidth(w); doc.setDrawColor(c || '#000000'); doc.setLineDashPattern(dash || [], 0); doc.line(x1, y1, x2, y2); doc.setLineDashPattern([], 0); },
     rect(x, y, w, h, c) { doc.setFillColor(c); doc.rect(x, y, w, h, 'F'); },
+    tri(a, b, c, col) { doc.setFillColor(col); doc.triangle(a[0], a[1], b[0], b[1], c[0], c[1], 'F'); },
+    poly(pts, w, c) { doc.setLineWidth(w); doc.setDrawColor(c); doc.setLineJoin('miter'); doc.setLineCap('butt'); for (let i = 1; i < pts.length; i++) doc.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); },
   };
 }
 function canvasPainter(holder, px) { // px = pixeli pe mm
@@ -160,11 +162,30 @@ function canvasPainter(holder, px) { // px = pixeli pe mm
       ctx.setLineDash(dash ? dash.map(d => d * px) : []); ctx.moveTo(x1 * px, y1 * px); ctx.lineTo(x2 * px, y2 * px); ctx.stroke(); ctx.setLineDash([]);
     },
     rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x * px, y * px, w * px, h * px); },
+    tri(a, b, c, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0] * px, a[1] * px); ctx.lineTo(b[0] * px, b[1] * px); ctx.lineTo(c[0] * px, c[1] * px); ctx.closePath(); ctx.fill(); },
+    poly(pts, w, c) { ctx.beginPath(); ctx.lineWidth = Math.max(w * px, 0.6); ctx.strokeStyle = c; ctx.lineJoin = 'miter'; ctx.setLineDash([]); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * px, q[1] * px) : ctx.moveTo(q[0] * px, q[1] * px)); ctx.stroke(); },
   };
 }
 
 /* ---------- desenul ---------- */
 const INK = '#231c15', MUT = '#6f6253', GOLD = '#b08d4a', RULE = '#d9ccb4';
+
+/* Logo COLESNIC LimousinenService (după imaginea lui Dan), fără slogan.
+   Coordonatele vin din desenul original (lățime text 367–1637). */
+function logo(p, S) {
+  const s = 75 / 1270, X = v => 20 + (v - 367) * s, Y = v => 11 + (v - 333) * s;
+  const roof = [[543, 457], [567, 385], [710, 379], [753, 333], [1250, 334], [1290, 380], [1432, 390], [1457, 457]];
+  p.poly(roof.map(([a, b]) => [X(a), Y(b)]), 0.32, GOLD);
+  p.line(X(758), Y(425), X(1242), Y(425), 0.18, GOLD);
+  p.line(X(860), Y(425), X(1140), Y(425), 0.38, GOLD);
+  const name = String(S.name || '').toUpperCase(), pt = 10.4;
+  const M = measurer(); M.setFont('helvetica', 'normal'); M.setFontSize(pt);
+  const w = M.getTextWidth(pdfSafe(name)), cs = name.length > 1 ? Math.max(0, (75 - w) / (name.length - 1)) : 0;
+  p.font('h', 'normal', pt); p.color(GOLD); p.text(name, 20, Y(588), { cs });
+  const dy = Y(632), cx = X(1000), d = 0.85;
+  p.line(X(781), dy, X(979), dy, 0.15, GOLD); p.line(X(1021), dy, X(1219), dy, 0.15, GOLD);
+  p.tri([cx - d, dy], [cx, dy - d], [cx + d, dy], GOLD); p.tri([cx - d, dy], [cx, dy + d], [cx + d, dy], GOLD);
+}
 
 function draw(p, inv, S) {
   const L = T[inv.lang] || T.de, t = totals(inv), c = inv.client || {};
@@ -187,11 +208,8 @@ function draw(p, inv, S) {
 
   function header(cont) {
     p.page();
-    // monograma și numele firmei (ca pe cartea de vizită)
-    p.line(20, 13.2, 47, 13.2, 0.35, GOLD);
-    p.font('t', 'bold', 21); p.color(INK); p.text('CLS', 20.3, 21.5, { cs: 2.2 });
-    p.line(20, 23.6, 47, 23.6, 0.2, GOLD);
-    p.font('t', 'bold', 11); p.text(S.name || '', 20, 29.2);
+    // logo: silueta mașinii, numele firmei, linia cu romb (desen vectorial, auriu)
+    logo(p, S);
     const right = [ [S.street, S.nr].filter(Boolean).join(' '), [S.zip, S.city].filter(Boolean).join(' '),
       S.phone ? L.tel + ' ' + S.phone : '', S.email, S.web ].filter(Boolean);
     p.font('h', 'normal', 8.5); p.color(MUT);
