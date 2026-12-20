@@ -1,5 +1,5 @@
-const C='facturi-v9';
-const F=['./','index.html','doc.js?v=9','qrcode.js','jspdf.umd.min.js','manifest.json','icon-192.png','icon-512.png','fonts/corm-latin.woff2','fonts/corm-ext.woff2','fonts/inter-latin.woff2','fonts/inter-ext.woff2'];
+const C='facturi-v10';
+const F=['./','index.html','doc.js?v=10','logo.js?v=10','qrcode.js','jspdf.umd.min.js','manifest.json','icon-192.png','icon-512.png','fonts/corm-latin.woff2','fonts/corm-ext.woff2','fonts/inter-latin.woff2','fonts/inter-ext.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('facturi-')&&x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 // Rețeaua întâi (ca să vină actualizările), cache-ul când nu e internet.

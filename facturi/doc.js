@@ -128,6 +128,11 @@ function pdfPainter() {
     line(x1, y1, x2, y2, w, c, dash) { doc.setLineWidth(w); doc.setDrawColor(c || '#000000'); doc.setLineDashPattern(dash || [], 0); doc.line(x1, y1, x2, y2); doc.setLineDashPattern([], 0); },
     rect(x, y, w, h, c) { doc.setFillColor(c); doc.rect(x, y, w, h, 'F'); },
     tri(a, b, c, col) { doc.setFillColor(col); doc.triangle(a[0], a[1], b[0], b[1], c[0], c[1], 'F'); },
+    path(ops, sw, col) {
+      doc.path(ops.map(o => ({ op: o[0], c: o.slice(1) })));
+      if (sw) { doc.setLineWidth(sw); doc.setDrawColor(col); doc.setLineDashPattern([], 0); doc.setLineJoin('round'); doc.setLineCap('round'); doc.stroke(); doc.setLineJoin('miter'); doc.setLineCap('butt'); }
+      else { doc.setFillColor(col); doc.fill(); }
+    },
     fill(pts, col) { doc.setFillColor(col); const d = []; for (let i = 1; i < pts.length; i++) d.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]); doc.lines(d, pts[0][0], pts[0][1], [1, 1], 'F', true); },
     poly(pts, w, c) { // un singur traseu continuu, îmbinări și capete rotunjite
       doc.setLineWidth(w); doc.setDrawColor(c); doc.setLineDashPattern([], 0); doc.setLineJoin('round'); doc.setLineCap('round');
@@ -166,6 +171,12 @@ function canvasPainter(holder, px) { // px = pixeli pe mm
       ctx.setLineDash(dash ? dash.map(d => d * px) : []); ctx.moveTo(x1 * px, y1 * px); ctx.lineTo(x2 * px, y2 * px); ctx.stroke(); ctx.setLineDash([]);
     },
     rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x * px, y * px, w * px, h * px); },
+    path(ops, sw, col) {
+      ctx.beginPath();
+      ops.forEach(o => { const v = o.slice(1).map(n => n * px); if (o[0] === 'm') ctx.moveTo(v[0], v[1]); else if (o[0] === 'l') ctx.lineTo(v[0], v[1]); else if (o[0] === 'c') ctx.bezierCurveTo(v[0], v[1], v[2], v[3], v[4], v[5]); else ctx.closePath(); });
+      if (sw) { ctx.lineWidth = Math.max(sw * px, 0.6); ctx.strokeStyle = col; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]); ctx.stroke(); ctx.lineCap = 'butt'; }
+      else { ctx.fillStyle = col; ctx.fill(); }
+    },
     fill(pts, col) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * px, q[1] * px) : ctx.moveTo(q[0] * px, q[1] * px)); ctx.closePath(); ctx.fill(); },
     tri(a, b, c, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0] * px, a[1] * px); ctx.lineTo(b[0] * px, b[1] * px); ctx.lineTo(c[0] * px, c[1] * px); ctx.closePath(); ctx.fill(); },
     poly(pts, w, c) { ctx.beginPath(); ctx.lineWidth = Math.max(w * px, 0.6); ctx.strokeStyle = c; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * px, q[1] * px) : ctx.moveTo(q[0] * px, q[1] * px)); ctx.stroke(); ctx.lineCap = 'butt'; },
@@ -174,25 +185,15 @@ function canvasPainter(holder, px) { // px = pixeli pe mm
 
 /* ---------- desenul ---------- */
 // Factura e doar alb-negru (cererea lui Dan, 20 dec. 2026).
-const INK = '#000000', MUT = '#000000', GOLD = '#000000', RULE = '#000000';
+const INK = '#222222', MUT = '#444444', GOLD = '#000000', RULE = '#777777';  // gri închis: mai puțină cerneală, tot alb-negru
 
 /* Logo COLESNIC LimousinenService (după imaginea lui Dan), fără slogan.
    Coordonatele vin din desenul original (lățime text 367–1637). */
 function logo(p, S) {
-  // numele scris cum e în Setări (COLESNIC LimousinenService), cu spațiere ușoară; desenul se potrivește pe lățimea lui
-  const name = String(S.name || ''), pt = 8.75, cs = 0.28;
-  const M = measurer(); M.setFont('helvetica', 'normal'); M.setFontSize(pt);
-  const LW = M.getTextWidth(pdfSafe(name)) + cs * Math.max(0, name.length - 1);
-  const s = LW / 1270, X = v => 20 + (v - 367) * s, Y = v => 11 + (v - 333) * s;
-  const roof = [[543, 457], [567, 385], [710, 379], [753, 333], [1250, 334], [1290, 380], [1432, 390], [1457, 457]];
-  p.poly(roof.map(([a, b]) => [X(a), Y(b)]), 0.3, GOLD);
-  // linia din interior: subțiată spre capete, ca în original (formă plină, fără trepte)
-  const lx1 = X(758), lx2 = X(1242), ly = Y(425), mx = (lx1 + lx2) / 2, ht = 0.17;
-  p.fill([[lx1, ly], [mx, ly - ht], [lx2, ly], [mx, ly + ht]], GOLD);
-  p.font('h', 'normal', pt); p.color(GOLD); p.text(name, 20, Y(588), { cs });
-  const dy = Y(632), cx = X(1000), d = 0.55;
-  p.line(X(781), dy, X(979), dy, 0.15, GOLD); p.line(X(1021), dy, X(1219), dy, 0.15, GOLD);
-  p.fill([[cx - d, dy], [cx, dy - d], [cx + d, dy], [cx, dy + d]], GOLD);
+  // logoul vectorial al lui Dan (font Marcellus, din fișierul SVG), negru, 50 mm lățime
+  const L = G.LOGO; if (!L) return;
+  const [x0, y0, x1] = L.bb, sc = 50 / (x1 - x0), X = v => 20 + (v - x0) * sc, Y = v => 11 + (v - y0) * sc;
+  L.p.forEach(it => p.path(it.o.map(o => o[0] === 'h' ? ['h'] : [o[0]].concat(o.slice(1).map((v, i) => i % 2 ? Y(v) : X(v)))), it.s ? it.s * sc : 0, '#000000'));
 }
 
 function draw(p, inv, S) {
@@ -242,18 +243,18 @@ function draw(p, inv, S) {
 
   // titlu
   let y = 92;
-  p.font('t', 'bold', 20); p.color(INK); p.text(L.title + ' ' + (inv.no || ''), 20, y);
+  p.font('h', 'normal', 16); p.color(INK); p.text(L.title + ' ' + (inv.no || ''), 20, y);
   y += 4;
-  if (inv.status === 'paid' && inv.paidDate) { p.font('h', 'bold', 8.5); p.color(GOLD); p.text(L.paid + ' ' + dmy(inv.paidDate), 190, y - 4, { align: 'right' }); }
+  if (inv.status === 'paid' && inv.paidDate) { p.font('h', 'normal', 8.5); p.color(INK); p.text(L.paid + ' ' + dmy(inv.paidDate), 190, y - 4, { align: 'right' }); }
 
   // tabel
   const cols = { d: 20, q: 128, u: 131, p: 164, a: 190 };
   function thead() {
     y += 6;
-    p.font('h', 'bold', 7.5); p.color(MUT);
+    p.font('h', 'normal', 7.5); p.color(MUT);
     p.text(L.desc, cols.d, y); p.text(L.qty, cols.q, y, { align: 'right' }); p.text(L.unit, cols.u, y);
     p.text(L.price, cols.p, y, { align: 'right' }); p.text(L.amt, cols.a, y, { align: 'right' });
-    y += 2.2; p.line(20, y, 190, y, 0.25, INK); y += 5.2;
+    y += 2.2; p.line(20, y, 190, y, 0.15, MUT); y += 5.2;
   }
   thead();
   const fmtQ = q => { const n = +q || 0; return Number.isInteger(n) ? String(n) : String(r2(n)).replace(/\.?0+$/, ''); };
@@ -266,16 +267,16 @@ function draw(p, inv, S) {
     p.text(fmtQ(it.q), cols.q, y, { align: 'right' }); p.text(it.u || '', cols.u, y);
     p.text(money(it.p), cols.p, y, { align: 'right' }); p.text(money(t.lines[i]), cols.a, y, { align: 'right' });
     y += dl.length * 4.4 + 1.2;
-    p.line(20, y, 190, y, 0.1, RULE); y += 4.6;
+    p.line(20, y, 190, y, 0.08, RULE); y += 4.6;
   });
 
   // totaluri
   const need = (vatOn ? 22 : 12) + 10;
   if (y + need > 280) { pageNo++; header(true); y = 50; }
   y += 1;
-  const row = (k, v, bold) => { p.font('h', bold ? 'bold' : 'normal', bold ? 11 : 9.5); p.color(INK); p.text(k, 164, y, { align: 'right' }); p.text(v, 190, y, { align: 'right' }); y += bold ? 6 : 4.8; };
+  const row = (k, v, bold) => { p.font('h', 'normal', bold ? 11.5 : 9.5); p.color(INK); p.text(k, 164, y, { align: 'right' }); p.text(v, 190, y, { align: 'right' }); y += bold ? 6 : 4.8; };
   if (t.mode === 'excl') { row(L.sub, money(t.sum)); row(L.vat(t.rate), money(t.vat)); }
-  y += 1; p.line(120, y - 3.8, 190, y - 3.8, 0.35, GOLD); y += 1;
+  y += 1; p.line(120, y - 3.8, 190, y - 3.8, 0.15, MUT); y += 1;
   row(L.total, money(t.total), true);
   if (t.mode === 'incl') { p.font('h', 'normal', 8.5); p.color(MUT); p.text(L.vatIn(t.rate) + ': CHF ' + money(t.vat), 190, y - 1.5, { align: 'right' }); y += 3.5; }
 
