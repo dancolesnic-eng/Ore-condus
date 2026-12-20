@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Facturi CLS</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#fcfaf6">
-<link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png?v=9"><link rel="icon" href="icon-192.png?v=9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Facturi CLS">
 <style>
 /* Unealtă de birou pentru un șofer de limuzină: hârtie crem, linie aurie, factura însăși e piesa centrală.
@@ -19,8 +19,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 h1,h2,h3{font-variant-numeric:lining-nums;font-family:Corm,Georgia,serif;font-weight:600;margin:0;line-height:1.1}
 .top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) max(16px,4vw) 10px;display:flex;align-items:center;gap:18px}
 .brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;color:inherit}
-.brand b{font:600 24px/1 Corm,Georgia,serif;letter-spacing:.14em;border-top:1px solid var(--gold);padding-top:3px}
-.brand span{color:var(--mut);font-size:14px}
+.brand .logo{display:block;height:54px;width:auto;color:#000}
+@media(max-width:799px){.brand .logo{height:40px}}
 nav.tabs{display:flex;gap:4px;margin-left:auto}
 nav.tabs button{border:0;background:none;padding:8px 14px;border-radius:8px;cursor:pointer;color:var(--mut);font-weight:500}
 nav.tabs button[aria-current=page]{color:var(--ink);background:var(--sand)}
@@ -111,7 +111,13 @@ legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#" data-go="list"><b>CLS</b><span>Facturi</span></a>
+  <a class="brand" href="#" data-go="list" aria-label="COLESNIC LimousinenService, facturi"><svg class="logo" viewBox="355 320 1295 330" role="img" aria-hidden="true">
+    <polyline points="543,457 567,385 710,379 753,333 1250,334 1290,380 1432,390 1457,457" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+    <polygon points="758,425 1000,419 1242,425 1000,431" fill="currentColor"/>
+    <text x="367" y="588" textLength="1270" lengthAdjust="spacing" font-family="Helvetica, Arial, sans-serif" font-size="66" fill="currentColor">COLESNIC LimousinenService</text>
+    <path d="M781 632H979M1021 632H1219" stroke="currentColor" stroke-width="4"/>
+    <polygon points="988,632 1000,620 1012,632 1000,644" fill="currentColor"/>
+  </svg></a>
   <nav class="tabs" aria-label="Secțiuni">
     <button data-go="list">Facturi</button>
     <button data-go="clients">Clienți</button>
@@ -132,7 +138,7 @@ legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
 
 <script src="qrcode.js"></script>
 <script src="jspdf.umd.min.js"></script>
-<script src="doc.js?v=8"></script>
+<script src="doc.js?v=9"></script>
 <script>
 'use strict';
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
@@ -494,7 +500,7 @@ function settingsView() {
       <div><label for="syncKey">Cheia de acces GitHub</label><input id="syncKey" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
       <div style="margin-top:10px"><button class="btn pri" data-act="syncOn">Conectează</button></div>`}
     </fieldset>
-    <p class="hint">Versiunea aplicației: 8 (20.12.2026, sincronizare)</p>
+    <p class="hint">Versiunea aplicației: 9 (20.12.2026, logo în aplicație)</p>
     <fieldset><legend>Copie de siguranță</legend>
       <p class="hint" style="margin:0 0 10px">Datele stau doar pe acest aparat. Ca să le ai pe telefon, tabletă și calculator, salvează o copie aici și deschide-o pe celălalt aparat cu „Încarcă copia”.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
