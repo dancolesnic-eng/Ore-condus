@@ -128,7 +128,11 @@ function pdfPainter() {
     line(x1, y1, x2, y2, w, c, dash) { doc.setLineWidth(w); doc.setDrawColor(c || '#000000'); doc.setLineDashPattern(dash || [], 0); doc.line(x1, y1, x2, y2); doc.setLineDashPattern([], 0); },
     rect(x, y, w, h, c) { doc.setFillColor(c); doc.rect(x, y, w, h, 'F'); },
     tri(a, b, c, col) { doc.setFillColor(col); doc.triangle(a[0], a[1], b[0], b[1], c[0], c[1], 'F'); },
-    poly(pts, w, c) { doc.setLineWidth(w); doc.setDrawColor(c); doc.setLineJoin('miter'); doc.setLineCap('butt'); for (let i = 1; i < pts.length; i++) doc.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]); },
+    fill(pts, col) { doc.setFillColor(col); const d = []; for (let i = 1; i < pts.length; i++) d.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]); doc.lines(d, pts[0][0], pts[0][1], [1, 1], 'F', true); },
+    poly(pts, w, c) { // un singur traseu continuu, îmbinări și capete rotunjite
+      doc.setLineWidth(w); doc.setDrawColor(c); doc.setLineDashPattern([], 0); doc.setLineJoin('round'); doc.setLineCap('round');
+      const d = []; for (let i = 1; i < pts.length; i++) d.push([pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]]);
+      doc.lines(d, pts[0][0], pts[0][1], [1, 1], 'S', false); doc.setLineJoin('miter'); doc.setLineCap('butt'); },
   };
 }
 function canvasPainter(holder, px) { // px = pixeli pe mm
@@ -162,8 +166,9 @@ function canvasPainter(holder, px) { // px = pixeli pe mm
       ctx.setLineDash(dash ? dash.map(d => d * px) : []); ctx.moveTo(x1 * px, y1 * px); ctx.lineTo(x2 * px, y2 * px); ctx.stroke(); ctx.setLineDash([]);
     },
     rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x * px, y * px, w * px, h * px); },
+    fill(pts, col) { ctx.fillStyle = col; ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * px, q[1] * px) : ctx.moveTo(q[0] * px, q[1] * px)); ctx.closePath(); ctx.fill(); },
     tri(a, b, c, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0] * px, a[1] * px); ctx.lineTo(b[0] * px, b[1] * px); ctx.lineTo(c[0] * px, c[1] * px); ctx.closePath(); ctx.fill(); },
-    poly(pts, w, c) { ctx.beginPath(); ctx.lineWidth = Math.max(w * px, 0.6); ctx.strokeStyle = c; ctx.lineJoin = 'miter'; ctx.setLineDash([]); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * px, q[1] * px) : ctx.moveTo(q[0] * px, q[1] * px)); ctx.stroke(); },
+    poly(pts, w, c) { ctx.beginPath(); ctx.lineWidth = Math.max(w * px, 0.6); ctx.strokeStyle = c; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * px, q[1] * px) : ctx.moveTo(q[0] * px, q[1] * px)); ctx.stroke(); ctx.lineCap = 'butt'; },
   };
 }
 
@@ -180,13 +185,14 @@ function logo(p, S) {
   const LW = M.getTextWidth(pdfSafe(name)) + cs * Math.max(0, name.length - 1);
   const s = LW / 1270, X = v => 20 + (v - 367) * s, Y = v => 11 + (v - 333) * s;
   const roof = [[543, 457], [567, 385], [710, 379], [753, 333], [1250, 334], [1290, 380], [1432, 390], [1457, 457]];
-  p.poly(roof.map(([a, b]) => [X(a), Y(b)]), 0.25, GOLD);
-  p.line(X(758), Y(425), X(1242), Y(425), 0.15, GOLD);
-  p.line(X(860), Y(425), X(1140), Y(425), 0.3, GOLD);
+  p.poly(roof.map(([a, b]) => [X(a), Y(b)]), 0.3, GOLD);
+  // linia din interior: subțiată spre capete, ca în original (formă plină, fără trepte)
+  const lx1 = X(758), lx2 = X(1242), ly = Y(425), mx = (lx1 + lx2) / 2, ht = 0.17;
+  p.fill([[lx1, ly], [mx, ly - ht], [lx2, ly], [mx, ly + ht]], GOLD);
   p.font('h', 'normal', pt); p.color(GOLD); p.text(name, 20, Y(588), { cs });
   const dy = Y(632), cx = X(1000), d = 0.55;
   p.line(X(781), dy, X(979), dy, 0.15, GOLD); p.line(X(1021), dy, X(1219), dy, 0.15, GOLD);
-  p.tri([cx - d, dy], [cx, dy - d], [cx + d, dy], GOLD); p.tri([cx - d, dy], [cx, dy + d], [cx + d, dy], GOLD);
+  p.fill([[cx - d, dy], [cx, dy - d], [cx + d, dy], [cx, dy + d]], GOLD);
 }
 
 function draw(p, inv, S) {
