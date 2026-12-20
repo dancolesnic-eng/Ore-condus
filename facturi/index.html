@@ -139,8 +139,8 @@ legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
 
 <script src="qrcode.js"></script>
 <script src="jspdf.umd.min.js"></script>
-<script src="logo.js?v=10"></script>
-<script src="doc.js?v=10"></script>
+<script src="logo.js?v=11"></script>
+<script src="doc.js?v=11"></script>
 <script>
 'use strict';
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
@@ -408,9 +408,11 @@ function totHtml(inv) {
 }
 const num = v => { const n = parseFloat(String(v).replace(/[’'\s]/g, '').replace(',', '.')); return isNaN(n) ? '' : n; };
 function schedulePreview() { clearTimeout(pvTimer); pvTimer = setTimeout(drawPreview, 200); }
+// previzualizare la ~250 dpi: rămâne clară și când mărești cu degetele
+const PVRES = 10;
 function drawPreview() {
   const inv = cur(), h = $('#pv'); if (!inv || !h || !h.offsetParent) return;
-  D.preview(h, inv, S(), Math.min(6, Math.max(3, (h.clientWidth * (window.devicePixelRatio || 1)) / 210)));
+  D.preview(h, inv, S(), PVRES);
 }
 
 /* ---------- PDF ---------- */
@@ -502,7 +504,7 @@ function settingsView() {
       <div><label for="syncKey">Cheia de acces GitHub</label><input id="syncKey" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
       <div style="margin-top:10px"><button class="btn pri" data-act="syncOn">Conectează</button></div>`}
     </fieldset>
-    <p class="hint">Versiunea aplicației: 10 (20.12.2026, logo Marcellus, economie de cerneală)</p>
+    <p class="hint">Versiunea aplicației: 11 (20.12.2026, previzualizare clară)</p>
     <fieldset><legend>Copie de siguranță</legend>
       <p class="hint" style="margin:0 0 10px">Datele stau doar pe acest aparat. Ca să le ai pe telefon, tabletă și calculator, salvează o copie aici și deschide-o pe celălalt aparat cu „Încarcă copia”.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -538,7 +540,7 @@ document.addEventListener('click', e => {
     case 'togglePaid': inv.status = inv.status === 'paid' ? 'open' : 'paid'; inv.paidDate = inv.status === 'paid' ? today() : ''; save(); render(); break;
     case 'dup': newInvoice(inv); toast('Factură nouă, copiată din ' + inv.no + '.'); break;
     case 'del': if (confirm('Ștergi factura ' + inv.no + '? Nu se poate anula.')) { DB.invoices = DB.invoices.filter(i => i !== inv); save(); go('list'); toast('Factura a fost ștearsă.'); } break;
-    case 'openPv': $('#ov').classList.add('on'); D.preview($('#ovSheets'), inv, S(), Math.min(6, ($('#ovSheets').clientWidth * (devicePixelRatio || 1)) / 210)); break;
+    case 'openPv': $('#ov').classList.add('on'); D.preview($('#ovSheets'), inv, S(), PVRES); break;
     case 'closePv': $('#ov').classList.remove('on'); break;
     case 'share': sharePdf(); break;
     case 'download': downloadPdf(); break;
