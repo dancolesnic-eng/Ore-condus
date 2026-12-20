@@ -218,11 +218,7 @@ function draw(p, inv, S) {
   }
 
   header(false);
-  // adresa expeditorului (rândul mic din fereastra plicului) + destinatar, fereastra dreapta
-  p.font('h', 'normal', 6.5); p.color(MUT);
-  const ret = [S.name, [S.street, S.nr].filter(Boolean).join(' '), [S.zip, S.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  p.text(ret, 118, 47.5);
-  p.line(118, 48.4, 118 + Math.min(W(ret, 'h', 'normal', 6.5), 75), 48.4, 0.15, RULE);
+  // destinatar, fereastra dreapta (adresa firmei apare doar în antet)
   const rec = [c.company, c.name, [c.street, c.nr].filter(Boolean).join(' '), [[c.country && c.country !== 'CH' ? c.country + '-' : '', c.zip].join(''), c.city].filter(Boolean).join(' ')].filter(s => s && s.trim());
   p.font('h', 'normal', 10.5); p.color(INK);
   let ry = 54;
