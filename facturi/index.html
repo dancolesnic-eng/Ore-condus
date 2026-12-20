@@ -132,7 +132,7 @@ legend{font:600 21px Corm,Georgia,serif;padding:0 10px 0 0}
 
 <script src="qrcode.js"></script>
 <script src="jspdf.umd.min.js"></script>
-<script src="doc.js?v=7"></script>
+<script src="doc.js?v=8"></script>
 <script>
 'use strict';
 qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
@@ -155,12 +155,115 @@ try { DB = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { DB = nul
 if (!DB) DB = JSON.parse(JSON.stringify(DEFAULTS));
 DB.settings = Object.assign({}, DEFAULTS.settings, DB.settings);
 ['clients', 'invoices', 'services'].forEach(k => DB[k] = DB[k] || []);
+DB.del = DB.del || {}; DB.su = DB.su || 0;
 const S = () => DB.settings;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('Nu s-a putut salva pe acest aparat.'); } }
+/* Fiecare înregistrare primește ora ultimei schimbări (u); ștergerile se țin minte (DB.del),
+   ca sincronizarea să poată uni datele de pe mai multe aparate. */
+let SNAP = {}, SNAPS;
+function buildSnap() {
+  SNAP = {}; ['invoices', 'clients'].forEach(k => DB[k].forEach(r => SNAP[k + ':' + r.id] = JSON.stringify(Object.assign({}, r, { u: 0 }))));
+  SNAPS = JSON.stringify([DB.settings, DB.services]);
+}
+function stamp() {
+  const now = Date.now(), seen = {};
+  DB.del = DB.del || {};
+  ['invoices', 'clients'].forEach(k => DB[k].forEach(r => {
+    const key = k + ':' + r.id, j = JSON.stringify(Object.assign({}, r, { u: 0 })); seen[key] = 1;
+    if (SNAP[key] !== j) { if (SNAP[key] !== undefined || !r.u) r.u = now; SNAP[key] = j; }
+  }));
+  Object.keys(SNAP).forEach(key => { if (!seen[key]) { DB.del[key.split(':')[1]] = now; delete SNAP[key]; } });
+  const js = JSON.stringify([DB.settings, DB.services]);
+  if (js !== SNAPS) { DB.su = now; SNAPS = js; }
+}
+function save(noSync) {
+  stamp();
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('Nu s-a putut salva pe acest aparat.'); }
+  if (!noSync) Sync.soon();
+}
+buildSnap();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 let view = 'list', curId = null, filter = 'all', pvTimer = 0;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* ---------- sincronizare (fișier data.json într-un depozit GitHub privat) ---------- */
+const Sync = (() => {
+  const CK = 'facturi-sync', REPO = 'dancolesnic-eng/facturi-date', FILE = 'data.json';
+  let cfg = {}; try { cfg = JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) {}
+  let busy = false, again = false, timer = 0, status = cfg.token ? 'Se conectează…' : '', pendingRender = false;
+  const enc = s => btoa(unescape(encodeURIComponent(s))), dec = b => decodeURIComponent(escape(atob(b.replace(/\s/g, ''))));
+  const api = () => 'https://api.github.com/repos/' + (cfg.repo || REPO) + '/contents/' + FILE;
+  const H = () => ({ Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+  function merge(a, b) {
+    const out = { settings: a.settings, services: a.services, su: a.su || 0, del: Object.assign({}, b.del || {}) };
+    Object.entries(a.del || {}).forEach(([k, v]) => { if (!out.del[k] || out.del[k] < v) out.del[k] = v; });
+    if ((b.su || 0) > (a.su || 0)) { out.settings = Object.assign({}, a.settings, b.settings); out.services = b.services || []; out.su = b.su; }
+    ['invoices', 'clients'].forEach(k => {
+      const m = {};
+      (b[k] || []).forEach(r => m[r.id] = r);
+      (a[k] || []).forEach(r => { const o = m[r.id]; if (!o || (r.u || 0) >= (o.u || 0)) m[r.id] = r; });
+      out[k] = Object.values(m).filter(r => !(out.del[r.id] && out.del[r.id] >= (r.u || 0))).sort((x, y) => String(x.id).localeCompare(String(y.id)));
+    });
+    return out;
+  }
+  const canon = d => JSON.stringify(['settings', 'services', 'su', 'invoices', 'clients', 'del'].map(k => d[k]));
+  function setStatus(s) { status = s; const el = document.getElementById('syncStatus'); if (el) el.textContent = s; }
+  async function run() {
+    if (!cfg.token) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const r = await fetch(api() + '?t=' + Date.now(), { headers: H(), cache: 'no-store' });
+        let remote = null, sha;
+        if (r.status === 401 || r.status === 403) throw new Error('auth');
+        if (r.status === 404) remote = null;
+        else if (!r.ok) throw new Error('net');
+        else { const j = await r.json(); sha = j.sha; remote = JSON.parse(dec(j.content)); }
+        stamp();
+        const merged = remote ? merge(DB, remote) : merge(DB, { settings: DB.settings });
+        if (canon(merged) !== canon(DB)) {
+          DB = Object.assign(DB, merged); localStorage.setItem(KEY, JSON.stringify(DB)); buildSnap(); refresh();
+        }
+        if (remote && canon(remote) === canon(DB)) break;
+        const body = { message: 'Sincronizare ' + new Date().toISOString(), content: enc(JSON.stringify(DB)) };
+        if (sha) body.sha = sha;
+        const p = await fetch(api(), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, H()), body: JSON.stringify(body) });
+        if (p.ok) break;
+        if (p.status === 401 || p.status === 403) throw new Error('auth');
+        if (p.status !== 409 && p.status !== 422) throw new Error('net');
+      }
+      const t = new Date(); setStatus('Sincronizat la ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '.');
+    } catch (e) {
+      setStatus(e.message === 'auth' ? 'Cheia nu e bună sau a expirat. Fă o cheie nouă și conectează din nou.' : navigator.onLine ? 'Nu s-a putut sincroniza acum. Încerc din nou.' : 'Fără internet. Datele rămân pe aparat și se trimit când revine internetul.');
+    } finally { busy = false; if (again) { again = false; setTimeout(run, 500); } }
+  }
+  function refresh() {
+    const a = document.activeElement;
+    if (a && a.closest && a.closest('#main') && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) { pendingRender = true; return; }
+    if (view === 'edit' && !cur()) view = 'list';
+    render();
+  }
+  document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { pendingRender = false; refresh(); } }, 300));
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(); });
+  addEventListener('online', () => run());
+  setInterval(() => { if (document.visibilityState === 'visible') run(); }, 60000);
+  return {
+    get on() { return !!cfg.token; }, get status() { return status; },
+    soon() { if (!cfg.token) return; clearTimeout(timer); timer = setTimeout(run, 2500); },
+    now: run,
+    connect(token) { cfg = { token: token.trim(), repo: REPO }; localStorage.setItem(CK, JSON.stringify(cfg)); setStatus('Se conectează…'); return run(); },
+    disconnect() { cfg = {}; localStorage.removeItem(CK); setStatus(''); },
+    key() { return cfg.token || ''; },
+    link() { return location.origin + location.pathname + '#cheie=' + encodeURIComponent(cfg.token); },
+  };
+})();
+addEventListener('hashchange', () => takeKeyFromLink());
+function takeKeyFromLink() {
+  const m = location.hash.match(/^#cheie=(.+)$/);
+  if (m) { history.replaceState(null, '', location.pathname); Sync.connect(decodeURIComponent(m[1])).then(() => toast('Aparatul e conectat la sincronizare.')); }
+}
+takeKeyFromLink();
 
 /* ---------- facturi: utilitare ---------- */
 function due(inv) { return D.addDays(inv.date, inv.days); }
@@ -379,7 +482,19 @@ function settingsView() {
         <button class="btn sm danger" data-del-svc="${i}" aria-label="Șterge serviciul" style="min-height:44px">×</button></div>`).join('')}</div>
       <button class="btn sm" data-act="addSvc">+ Serviciu</button>
     </fieldset>
-    <p class="hint">Versiunea aplicației: 7 (20.12.2026, logo fin)</p>
+    <fieldset><legend>Sincronizare între aparate</legend>
+      ${Sync.on ? `<p class="hint" style="margin:0 0 10px">Facturile, clienții și setările se sincronizează singure între aparatele conectate. <span id="syncStatus">${esc(Sync.status)}</span></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-act="syncNow">Sincronizează acum</button>
+        <button class="btn" data-act="syncQr">Conectează alt aparat</button>
+        <button class="btn" data-act="copyKey">Copiază cheia</button>
+        <button class="btn danger" data-act="syncOff">Deconectează acest aparat</button>
+      </div>
+      <div id="qrBox"></div>` : `<p class="hint" style="margin:0 0 10px">Conectează aparatul ca facturile să fie aceleași pe calculator, telefon și tabletă. Datele se păstrează în depozitul tău privat de pe GitHub (facturi-date), unde doar tu ai acces.</p>
+      <div><label for="syncKey">Cheia de acces GitHub</label><input id="syncKey" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
+      <div style="margin-top:10px"><button class="btn pri" data-act="syncOn">Conectează</button></div>`}
+    </fieldset>
+    <p class="hint">Versiunea aplicației: 8 (20.12.2026, sincronizare)</p>
     <fieldset><legend>Copie de siguranță</legend>
       <p class="hint" style="margin:0 0 10px">Datele stau doar pe acest aparat. Ca să le ai pe telefon, tabletă și calculator, salvează o copie aici și deschide-o pe celălalt aparat cu „Încarcă copia”.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -422,6 +537,17 @@ document.addEventListener('click', e => {
     case 'newClient': editClient = null; render(); $('#c-company').focus(); break;
     case 'delClient': if (confirm('Ștergi clientul? Facturile deja făcute rămân neschimbate.')) { DB.clients = DB.clients.filter(k => k.id !== editClient); editClient = null; save(); render(); } break;
     case 'invFor': { const k = DB.clients.find(x => x.id === editClient); newInvoice(); const n = cur(); n.clientId = k.id; n.client = Object.assign({}, k); delete n.client.id; save(); render(); break; }
+    case 'syncOn': { const v = ($('#syncKey').value || '').trim(); if (!v) { toast('Lipește întâi cheia.'); break; } Sync.connect(v).then(() => render()); render(); break; }
+    case 'syncNow': Sync.now(); break;
+    case 'syncOff': if (confirm('Deconectezi acest aparat? Datele rămân pe el, dar nu se mai sincronizează.')) { Sync.disconnect(); render(); } break;
+    case 'syncQr': {
+      const q = qrcode(0, 'L'); q.addData(Sync.link()); q.make();
+      $('#qrBox').innerHTML = `<div style="margin-top:14px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:12px;max-width:340px">
+        <img alt="Cod QR pentru conectarea altui aparat" src="${q.createDataURL(6, 4)}" style="width:100%;height:auto;image-rendering:pixelated">
+        <p class="hint">Scanează codul cu camera telefonului. Se deschide aplicația deja conectată. Codul conține cheia ta, deci nu-l arăta altcuiva.</p>
+        <button class="btn sm" data-act="copyLink">Copiază linkul</button></div>`; break; }
+    case 'copyKey': navigator.clipboard && navigator.clipboard.writeText(Sync.key()).then(() => toast('Cheie copiată.')); break;
+    case 'copyLink': navigator.clipboard && navigator.clipboard.writeText(Sync.link()).then(() => toast('Link copiat. Deschide-l pe celălalt aparat.')); break;
     case 'addSvc': DB.services.push({ d: '', u: 'Fahrt', p: '' }); save(); render(); break;
     case 'export': {
       const blob = new Blob([JSON.stringify(DB, null, 1)], { type: 'application/json' });
@@ -478,7 +604,7 @@ document.addEventListener('change', e => {
       try {
         const x = JSON.parse(r.result); if (!x.settings || !Array.isArray(x.invoices)) throw 0;
         if (!confirm('Înlocuiești datele de pe acest aparat cu copia (' + x.invoices.length + ' facturi, ' + (x.clients || []).length + ' clienți)?')) return;
-        DB = x; ['clients', 'invoices', 'services'].forEach(k => DB[k] = DB[k] || []); DB.settings = Object.assign({}, DEFAULTS.settings, DB.settings);
+        DB = x; ['clients', 'invoices', 'services'].forEach(k => DB[k] = DB[k] || []); DB.del = DB.del || {}; DB.su = DB.su || Date.now(); buildSnap(); DB.settings = Object.assign({}, DEFAULTS.settings, DB.settings);
         save(); go('list'); toast('Copia a fost încărcată.');
       } catch (err) { toast('Fișierul nu e o copie a aplicației de facturi.'); }
       t.value = '';
@@ -498,6 +624,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#ov').cla
 let rw = 0; addEventListener('resize', () => { clearTimeout(rw); rw = setTimeout(() => view === 'edit' && drawPreview(), 250); });
 
 go('list');
+Sync.now();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 </script>
 </body></html>
