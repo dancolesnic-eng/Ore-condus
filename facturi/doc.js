@@ -175,7 +175,7 @@ const INK = '#000000', MUT = '#000000', GOLD = '#000000', RULE = '#000000';
    Coordonatele vin din desenul original (lățime text 367–1637). */
 function logo(p, S) {
   // numele scris cum e în Setări (COLESNIC LimousinenService), cu spațiere ușoară; desenul se potrivește pe lățimea lui
-  const name = String(S.name || ''), pt = 7, cs = 0.22;
+  const name = String(S.name || ''), pt = 8.75, cs = 0.28;
   const M = measurer(); M.setFont('helvetica', 'normal'); M.setFontSize(pt);
   const LW = M.getTextWidth(pdfSafe(name)) + cs * Math.max(0, name.length - 1);
   const s = LW / 1270, X = v => 20 + (v - 367) * s, Y = v => 11 + (v - 333) * s;
